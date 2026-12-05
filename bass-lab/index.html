@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bass Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a practice notebook lying next to the amp, direct and hands-on
+   IDEA the bass neck itself: rosewood board, nickel frets, pearl inlays that light up as lessons are done
+   PICTURE home: a vertical neck that is the 14-lesson map; tools: a large live fretboard and real bass-clef notation
+   COLOUR maple ground (rosewood at night), rosewood board, signal red for the root, teal for fifths, brass for thirds
+   TYPE Barlow Condensed 700 display + Barlow text
+   LAYOUT dark top bar with tabs; each view opens with the working thing large; phone stacks title, picture, controls */
+:root{color-scheme:light dark;--bg:light-dark(#f3e7d3,#150e0a);--ink:light-dark(#22150e,#f2e6d2);--mute:light-dark(#6c5848,#b9a58e);--panel:light-dark(#fffaf1,#211610);--line:light-dark(#dcc8a8,#3d2b1f);--acc:light-dark(#c8361c,#ff6b4a);--teal:light-dark(#0f6f69,#4cc4b5);--brass:light-dark(#9a6a06,#e7b448);--wood:#3a2216;--wood2:#24140c}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0 0 .35em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.6vw,40px)}
+h3{font-size:23px;margin-top:1.1em}
+p{margin:0 0 .8em}
+a{color:var(--acc)}
+.top{position:sticky;top:0;z-index:30;background:var(--wood2);color:#f3e6d0;display:flex;align-items:center;gap:6px 16px;padding:0 max(3vw,16px);flex-wrap:wrap}
+.brand{font:700 27px/1 'Barlow Condensed',sans-serif;color:#fff;text-decoration:none;display:flex;align-items:center;gap:8px;white-space:nowrap;min-height:58px}
+.nav{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}
+.nav a{flex:none;color:#e6d8c2;text-decoration:none;padding:0 12px;min-height:58px;display:flex;align-items:center;font-weight:600;border-bottom:3px solid transparent}
+.nav a:hover{color:#fff}
+.nav a[aria-current=page]{color:#fff;border-color:#ff6b4a}
+.sets{display:flex;gap:6px}
+.sets button{font:600 14px Barlow,sans-serif;min-height:38px;padding:0 10px;border-radius:8px;border:1px solid #5a4030;background:transparent;color:#f3e6d0;cursor:pointer;white-space:nowrap}
+.sets button[aria-pressed=true]{background:#f3e6d0;color:#24140c}
+@media(max-width:820px){.nav{order:3;flex-basis:100%;margin:0 -16px;padding:0 10px}.nav a{min-height:46px}.brand{min-height:54px}.sets{margin-left:auto}}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.view{display:none}
+.view.cur{display:block}
+.sub{color:var(--mute);font-size:17px;max-width:62ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.btn{font:600 16px/1 Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{min-height:40px;padding:0 12px;font-size:15px}
+.btn:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font:600 15px Barlow,sans-serif;min-height:40px;min-width:44px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.ok{background:var(--teal);border-color:var(--teal);color:#fff}
+.chip.bad{background:var(--acc);border-color:var(--acc);color:#fff}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+select,input[type=text]{font:16px Barlow,sans-serif;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:0 10px;width:100%}
+input[type=range]{accent-color:var(--acc);width:100%;min-height:32px}
+.fbx{overflow-x:auto;border-radius:14px;background:var(--wood2);box-shadow:0 10px 0 -4px color-mix(in srgb,var(--wood2) 35%,transparent)}
+.fbx svg{display:block}
+.hit,.mk{cursor:pointer}
+.mk.on circle{stroke:#fff;stroke-width:4;stroke-opacity:1}
+.sc{overflow-x:auto;color:var(--ink)}
+.sc svg{display:block}
+.sc .on .hd{fill:var(--acc)!important;stroke:var(--acc)!important}
+.sc .on text{fill:var(--acc)!important;font-weight:800}
+.lbl{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:14px;font-weight:700;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);margin:2px 3px 2px 0}
+.tag.r{background:var(--acc);color:#fff}.tag.t{background:var(--teal);color:#fff}.tag.b{background:var(--brass);color:#fff}.tag.a{background:transparent;border:1.5px dashed var(--mute)}
+.scroll,pre{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+/* home */
+.home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.neckw{display:grid;grid-template-columns:120px minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.neckw svg{display:block;background:var(--wood2)}
+.lessons{list-style:none;margin:0;padding:86px 0 18px}
+.lessons li{height:48px}
+.lessons button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;height:48px;width:100%;padding:0 16px;border-bottom:1px solid var(--line)}
+.lessons button:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.lessons button:focus-visible{outline:3px solid var(--teal);outline-offset:-3px}
+.lessons .k{font:700 15px 'Barlow Condensed',sans-serif;color:var(--mute);width:22px;flex:none}
+.lessons .t{font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lessons .s{font-size:13px;color:var(--mute);flex:none}
+.lessons .nx .t{color:var(--acc)}
+.side{display:grid;gap:18px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stats b{display:block;font:700 34px/1 'Barlow Condensed',sans-serif}
+.stats span{font-size:13px;color:var(--mute)}
+.todo{list-style:none;margin:0;padding:0}
+.todo li{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);min-height:52px}
+.todo input{width:22px;height:22px;accent-color:var(--teal);flex:none}
+.todo label{flex:1;cursor:pointer}
+.todo a{font-size:14px;font-weight:600;white-space:nowrap}
+.bpm{font:700 clamp(56px,9vw,80px)/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
+.beats{display:flex;gap:8px;margin:10px 0}
+.beats i{width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--ink) 15%,transparent)}
+.beats i.on{background:var(--teal)}
+.beats i.on.a{background:var(--acc)}
+.pulse{animation:pl 1.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pl{50%{transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+/* grif */
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;margin-top:24px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;align-items:baseline}
+.kv dt{font-size:14px;color:var(--mute);font-weight:600}
+.kv dd{margin:0}
+/* teorie */
+.th{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
+.toc{position:sticky;top:80px;list-style:none;margin:0;padding:0}
+.toc button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;width:100%;padding:9px 12px;border-radius:8px;font-weight:600}
+.toc button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.toc button[aria-current=true]{background:var(--ink);color:var(--bg)}
+.toc .k{width:22px;color:var(--mute);flex:none}
+.toc .d{margin-left:auto;color:var(--teal)}
+.lsel{display:none;margin-bottom:16px}
+article{max-width:860px}
+article li{margin-bottom:.35em}
+.ex,.fbw{margin:18px 0}
+.ex{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.exh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.tip{border-left:4px solid var(--teal);padding:10px 14px;background:color-mix(in srgb,var(--teal) 9%,transparent);border-radius:0 10px 10px 0;margin:16px 0}
+.nav2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+/* antrenament */
+.tr{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:start}
+.modes{display:grid;gap:6px}
+.modes button{all:unset;box-sizing:border-box;cursor:pointer;padding:12px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel)}
+.modes button b{display:block}
+.modes button span{font-size:14px;color:var(--mute)}
+.modes button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
+.q{font:700 clamp(30px,4.6vw,46px)/1.05 'Barlow Condensed',sans-serif;margin:4px 0 12px}
+.fb{min-height:28px;font-weight:600;margin:10px 0}
+.fb.ok{color:var(--teal)}.fb.bad{color:var(--acc)}
+.score{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;color:var(--mute);margin-top:12px}
+.score b{color:var(--ink);font-variant-numeric:tabular-nums}
+.ans{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:12px}
+.ans .chip{border-radius:10px;min-height:48px}
+/* compune */
+.cp{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+.cp .card{display:grid;gap:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:10px 0}
+.an{display:grid;gap:6px;margin-top:10px}
+.an div{border-bottom:1px solid var(--line);padding:6px 0}
+.err{color:var(--acc);font-weight:600}
+footer{padding:24px max(4vw,16px);color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.home,.two,.th,.tr,.cp{grid-template-columns:minmax(0,1fr)}.toc{display:none}.lsel{display:block}.modes{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 5px}.stats b{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#acasa"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 23 L15 11" stroke="#efe6d4" stroke-width="4" stroke-linecap="round"/><path d="M15 11 L21 3 L25 6 L18 13Z" fill="#ff6b4a"/><circle cx="5" cy="21" r="4" fill="#ff6b4a"/></svg>Bass Lab</a>
+  <nav class="nav" aria-label="Secțiuni">
+    <a href="#acasa">Drumul tău</a><a href="#grif">Grif și game</a><a href="#teorie">Teorie</a><a href="#partituri">Partituri</a><a href="#antrenament">Antrenament</a><a href="#compune">Compune</a>
+  </nav>
+  <div class="sets">
+    <button type="button" id="setSolf" aria-pressed="false" title="Numele notelor">C D E</button>
+    <button type="button" id="setUp" aria-pressed="false" title="Sunet cu o octavă mai sus, pentru difuzoare mici">Sunet +8va</button>
+  </div>
+</header>
+
+<main>
+<!-- ACASA -->
+<section class="view band" id="v-acasa"><div class="wrap">
+  <h1>Drumul tău la bas</h1>
+  <p class="sub">Știi deja să cânți piese. Aici înveți ce se întâmplă în ele: notele, gamele, acordurile și ritmul. Apoi îți compui singur liniile. 14 lecții, fiecare cu exerciții pe grif, partitură și sunet.</p>
+  <div class="home">
+    <div class="neckw"><div id="neck"></div><ol class="lessons" id="lessonList"></ol></div>
+    <div class="side">
+      <div class="card" id="nextCard"></div>
+      <div class="stats" id="stats"></div>
+      <div class="card">
+        <h3 style="margin-top:0">Rutina de azi · 30 de minute</h3>
+        <ul class="todo" id="todo"></ul>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Metronom</h3>
+        <div class="row" style="justify-content:space-between">
+          <div><span class="bpm" id="mBpm">80</span> <span class="lbl">bpm</span></div>
+          <div class="row"><button class="btn" id="mMinus" type="button" aria-label="Mai încet">−5</button><button class="btn" id="mPlus" type="button" aria-label="Mai repede">+5</button><button class="btn" id="mTap" type="button">Tap</button></div>
+        </div>
+        <input type="range" id="mRange" min="40" max="240" value="80" aria-label="Tempo">
+        <div class="beats" id="mBeats"></div>
+        <div class="row"><button class="btn pri" id="mGo" type="button">▶ Start</button>
+          <label class="f" style="flex:1;min-width:140px">Măsură<select id="mSig"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option><option value="6">6/8</option></select></label>
+          <label class="f" style="flex:1;min-width:140px">Subdiviziune<select id="mSub"><option value="1">Pătrimi</option><option value="2">Optimi</option><option value="4">Șaisprezecimi</option></select></label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- GRIF -->
+<section class="view band" id="v-grif"><div class="wrap">
+  <h2 id="gTitle">Grif și game</h2>
+  <div class="ctl">
+    <label class="f">Gama sau arpegiul<select id="gSc"></select></label>
+    <label class="f">Etichete<select id="gLab"><option value="n">Numele notelor</option><option value="d">Treptele (1, ♭3, 5…)</option></select></label>
+    <label class="f">Poziție (formă de 5 frete)<select id="gWin"></select></label>
+    <label class="f">Grif<select id="gFr"><option value="12">4 corzi · 12 frete</option><option value="17">4 corzi · 17 frete</option><option value="24">4 corzi · 24 frete</option><option value="5">5 corzi · 12 frete</option></select></label>
+  </div>
+  <div class="row" id="gRoots" role="group" aria-label="Tonalitatea" style="margin-bottom:14px"></div>
+  <div class="fbx" id="gFb"></div>
+  <div class="row" style="margin-top:12px"><button class="btn pri" id="gPlay" type="button">▶ Cântă gama sus și jos</button><label class="f" style="flex:1;max-width:260px">Tempo <input type="range" id="gBpm" min="50" max="200" value="100"></label><span class="lbl">Atinge orice notă de pe grif ca s-o auzi.</span></div>
+  <div class="two">
+    <div><dl class="kv" id="gInfo"></dl><div id="gChords"></div></div>
+    <div><h3 style="margin-top:0">Pe portativ și în tabulatură</h3><div class="sc" id="gScore"></div></div>
+  </div>
+</div></section>
+
+<!-- TEORIE -->
+<section class="view band" id="v-teorie"><div class="wrap">
+  <div class="th">
+    <ol class="toc" id="toc"></ol>
+    <div><label class="f lsel">Lecția<select id="lsel"></select></label><article id="lesson"></article></div>
+  </div>
+</div></section>
+
+<!-- PARTITURI -->
+<section class="view band" id="v-partituri"><div class="wrap">
+  <h2>Citește și scrie note pentru bas</h2>
+  <p class="sub">Atinge grif-ul. Nota apare pe portativ, în cheia fa, și în tabulatură. Așa legi „unde apăs” de „ce notă e”.</p>
+  <div class="fbx" id="pFb"></div>
+  <div class="card" style="margin-top:14px">
+    <div class="exh"><b id="pLast">Nicio notă încă</b><div class="row"><button class="btn sm pri" id="pPlay" type="button">▶ Cântă tot</button><button class="btn sm" id="pUndo" type="button">Șterge ultima</button><button class="btn sm" id="pClr" type="button">Golește</button><button class="btn sm" id="pFlat" type="button" aria-pressed="false">Scrie cu ♭</button></div></div>
+    <div class="sc" id="pScore"></div>
+  </div>
+  <div class="two">
+    <div>
+      <h3>Cheia fa, pe scurt</h3>
+      <p>Portativul are 5 linii. Semnul de la început e <b>cheia fa</b>: cele două puncte încadrează linia notei Fa.</p>
+      <ul><li><b>Liniile</b>, de jos în sus: Sol, Si, Re, Fa, La (G B D F A).</li><li><b>Spațiile</b>, de jos în sus: La, Do, Mi, Sol (A C E G).</li><li>Mai sus sau mai jos se scrie pe <b>linii suplimentare</b>. Coarda E goală stă pe prima linie suplimentară de sub portativ.</li><li>Basul <b>sună cu o octavă mai jos</b> decât e scris. Așa evităm zeci de linii suplimentare.</li><li>Tabulatura îți spune <i>unde</i> apeși. Partitura îți spune <i>ce notă</i> e și <i>cât</i> durează.</li></ul>
+      <div class="sc" id="pClef"></div>
+      <p style="margin-top:12px"><a class="btn" href="#antrenament" data-mode="read">Antrenează citirea notelor</a></p>
+    </div>
+    <div>
+      <h3>Valorile notelor</h3>
+      <p class="lbl">Fiecare rând umple o măsură de 4/4. Apasă ▶ ca să-l auzi peste metronom.</p>
+      <div id="pRh"></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ANTRENAMENT -->
+<section class="view band" id="v-antrenament"><div class="wrap">
+  <h2>Antrenament</h2>
+  <div class="tr">
+    <div class="modes" id="tModes"></div>
+    <div class="card" id="tMain"></div>
+  </div>
+</div></section>
+
+<!-- COMPUNE -->
+<section class="view band" id="v-compune"><div class="wrap">
+  <h2>Compune o linie de bas</h2>
+  <p class="sub">Alegi tonalitatea, acordurile și stilul. Generatorul scrie o linie după regulile din lecția 10 și îți arată rolul fiecărei note. Ascult-o, cânt-o, apoi schimbă tu o notă.</p>
+  <div class="cp">
+    <div class="card">
+      <div class="row"><label class="f" style="flex:1">Tonalitate<select id="cKey"></select></label><label class="f" style="flex:1">Mod<select id="cMode"><option value="maj">Major</option><option value="min">Minor</option></select></label></div>
+      <label class="f">Progresie<select id="cProg"></select></label>
+      <label class="f" id="cCustW" hidden>Acordurile tale (unul pe măsură)<input type="text" id="cCust" placeholder="Am F C G" value="Am F C G" autocomplete="off"></label>
+      <label class="f">Stil<select id="cStyle"><option value="rock">Rock: optimi pe rădăcină</option><option value="pop">Pop: melodic</option><option value="ballad">Baladă: rar, cu spațiu</option><option value="punk">Punk: optimi rapide</option><option value="metal">Metal: galop</option><option value="walk">Jazz: walking bass</option></select></label>
+      <label class="f"><span>Tempo: <span id="cBpmV">110</span> bpm</span><input type="range" id="cBpm" min="50" max="220" value="110"></label>
+      <label class="row" style="gap:8px;font-weight:600"><input type="checkbox" id="cDr" checked style="width:22px;height:22px;accent-color:var(--teal)"> Cu tobe</label>
+      <div class="row"><button class="btn pri" id="cPlay" type="button" style="flex:1">▶ Cântă în buclă</button><button class="btn" id="cNew" type="button" style="flex:1">Altă variantă</button></div>
+      <p class="err" id="cErr"></p>
+    </div>
+    <div>
+      <div class="row" id="cChips" style="margin-bottom:8px"></div>
+      <div class="legend"><span><span class="tag r">R</span>rădăcina și octava</span><span><span class="tag b">3</span>terța</span><span><span class="tag t">5</span>cvinta</span><span><span class="tag">7</span>septima sau notă din gamă</span><span><span class="tag a">→</span>notă de apropiere</span></div>
+      <div class="ex"><div class="sc" id="cScore"></div></div>
+      <div class="fbx" id="cFb"></div>
+      <h3>De ce merge linia</h3>
+      <div class="an" id="cAn"></div>
+    </div>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap">Bass Lab. Progresul se salvează doar în acest browser. Sunetul e sintetizat: pe difuzoarele de telefon pornește „Sunet +8va” ca să auzi notele grave.</div></footer>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- state ---------- */
+const KEY='basslab-v1';
+const S={solf:false,up:false,done:{},stats:{},rt:{},lesson:1,flat:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>dstr(new Date());
+
+/* ---------- theory ---------- */
+const LET='CDEFGAB',LPC=[0,2,4,5,7,9,11],SOL=['Do','Re','Mi','Fa','Sol','La','Si'],MSEM=[0,2,4,5,7,9,11];
+const ACC={'-2':'♭♭','-1':'♭','0':'','1':'♯','2':'×'};
+const nm=sp=>(S.solf?SOL[sp.l]:LET[sp.l])+ACC[sp.a];
+const pcOf=sp=>((LPC[sp.l]+sp.a)%12+12)%12;
+const SH=[[0,0],[0,1],[1,0],[1,1],[2,0],[3,0],[3,1],[4,0],[4,1],[5,0],[5,1],[6,0]];
+const FL=[[0,0],[1,-1],[1,0],[2,-1],[2,0],[3,0],[4,-1],[4,0],[5,-1],[5,0],[6,-1],[6,0]];
+const spPc=(pc,flat)=>{const x=(flat?FL:SH)[((pc%12)+12)%12];return{l:x[0],a:x[1]}};
+const pcName=pc=>{const a=spPc(pc,0),b=spPc(pc,1);return a.a?nm(a)+'/'+nm(b):nm(a)};
+const pIv=s=>{const m=s.match(/^(bb|b|#|x)?(\d+)$/);const acc={bb:-2,b:-1,'#':1,x:2}[m[1]]||0;const d=+m[2];return{d,acc,semi:MSEM[(d-1)%7]+12*Math.floor((d-1)/7)+acc}};
+const ivLab=s=>s.replace('bb','♭♭').replace('b','♭').replace('#','♯');
+function spell(root,ivs){const rpc=pcOf(root);return ivs.map(x=>{const v=pIv(x);const l=(root.l+v.d-1)%7;let a=(((rpc+v.semi)-LPC[l])%12+12)%12;if(a>6)a-=12;return{l,a,semi:v.semi,iv:x}})}
+const ROOTS=[[[0,0]],[[1,-1],[0,1]],[[1,0]],[[2,-1],[1,1]],[[2,0]],[[3,0]],[[3,1],[4,-1]],[[4,0]],[[5,-1],[4,1]],[[5,0]],[[6,-1],[5,1]],[[6,0]]];
+function bestSpell(pc,ivs){let best=null,bs=1e9;for(const[l,a]of ROOTS[pc]){const r={l,a};const n=spell(r,ivs);const sc=n.reduce((s,x)=>s+Math.abs(x.a)+(Math.abs(x.a)>1?10:0),0);if(sc<bs){bs=sc;best={root:r,notes:n}}}return best}
+const freq=m=>440*2**((m-69)/12);
+const octOf=(sp,m)=>Math.round((m-LPC[sp.l]-sp.a)/12)-1;
+const midiOf=(sp,o)=>12*(o+1)+LPC[sp.l]+sp.a;
+const T4=[28,33,38,43],T5=[23,28,33,38,43];
+const IVN=['prima','secundă mică','secundă mare','terță mică','terță mare','cvartă perfectă','tritonus','cvintă perfectă','sextă mică','sextă mare','septimă mică','septimă mare','octavă'];
+const SCALES=[
+ {id:'maj',n:'gama majoră (ionian)',iv:'1 2 3 4 5 6 7',u:'Baza a tot. Toate tonalitățile, armurile și acordurile se explică pornind de la ea. Sună luminos.'},
+ {id:'min',n:'gama minoră naturală (eolian)',iv:'1 2 b3 4 5 b6 b7',u:'Sună serios sau trist. E peste tot în rock, metal și balade. E relativa gamei majore care începe pe treapta 6.'},
+ {id:'pmin',n:'pentatonica minoră',iv:'1 b3 4 5 b7',u:'Cea mai folosită gamă la bas în rock, blues și funk. Are 5 note și nicio notă „periculoasă” peste acordurile minore.'},
+ {id:'pmaj',n:'pentatonica majoră',iv:'1 2 3 5 6',u:'Linii vesele peste acorduri majore: pop, country, soul. Are aceleași note ca pentatonica minoră pornită de pe treapta 6.'},
+ {id:'blues',n:'gama blues',iv:'1 b3 4 b5 5 b7',u:'Pentatonica minoră plus ♭5, „blue note”. O folosești ca notă de trecere în blues, shuffle și rock.'},
+ {id:'dor',n:'modul doric',iv:'1 2 b3 4 5 6 b7',u:'Minor, dar cu sexta mare, deci mai „cool”. Merge în funk, jazz și rock latino, peste acordul ii din jazz.'},
+ {id:'mix',n:'modul mixolidic',iv:'1 2 3 4 5 6 b7',u:'Major cu septimă mică. Merge peste acordurile de tip 7 (dominantă), în blues și în rock clasic.'},
+ {id:'phr',n:'modul frigic',iv:'1 b2 b3 4 5 b6 b7',u:'Minor cu ♭2, sunet întunecat și spaniol. Riff-ul de metal E–F vine de aici.'},
+ {id:'lyd',n:'modul lidic',iv:'1 2 3 #4 5 6 7',u:'Major cu ♯4, sunet luminos și visător. Îl auzi în coloane sonore și în rock progresiv.'},
+ {id:'loc',n:'modul locric',iv:'1 b2 b3 4 b5 b6 b7',u:'Se cântă peste acordul m7♭5. Rar ca bază a unei piese, dar util în jazz.'},
+ {id:'hmin',n:'gama minoră armonică',iv:'1 2 b3 4 5 b6 7',u:'Minoră cu septima mare, ca să existe acordul V7 în minor. Sună neoclasic sau balcanic.'},
+ {id:'mmin',n:'gama minoră melodică',iv:'1 2 b3 4 5 6 7',u:'Jazz: peste acorduri minore cu maj7 și peste dominante alterate.'}];
+const ARPS=[
+ {id:'a5',n:'power chord (1–5–8)',iv:'1 5',u:'Rădăcina și cvinta: fundația pentru rock, punk și metal. Merge și pe acorduri majore, și pe minore.'},
+ {id:'amaj',n:'arpegiu major',iv:'1 3 5',u:'Notele „sigure” peste orice acord major.'},
+ {id:'amin',n:'arpegiu minor',iv:'1 b3 5',u:'Notele „sigure” peste orice acord minor.'},
+ {id:'adim',n:'arpegiu micșorat',iv:'1 b3 b5',u:'Acordul de pe treapta 7 a gamei majore. Tensionat, vrea să se rezolve.'},
+ {id:'aaug',n:'arpegiu mărit',iv:'1 3 #5',u:'Tensiune, sunet de „vis”. Apare ca notă de trecere spre acordul următor.'},
+ {id:'a7',n:'arpegiu dominant 7',iv:'1 3 5 b7',u:'Acordul V7. Blues, rock and roll, walking bass.'},
+ {id:'amaj7',n:'arpegiu maj7',iv:'1 3 5 7',u:'Major, moale și elegant: jazz, soul, pop.'},
+ {id:'am7',n:'arpegiu m7',iv:'1 b3 5 b7',u:'Minor relaxat: funk, jazz (acordul ii).'},
+ {id:'am7b5',n:'arpegiu m7♭5 (semi-micșorat)',iv:'1 b3 b5 b7',u:'Acordul iiø din minor (ii–V–i).'},
+ {id:'adim7',n:'arpegiu dim7',iv:'1 b3 b5 bb7',u:'Simetric: se repetă la fiecare 3 frete.'}];
+const ALLSC=[...SCALES,...ARPS];
+const scById=id=>ALLSC.find(s=>s.id===id);
+const CH={'':['1','3','5'],m:['1','b3','5'],dim:['1','b3','b5'],aug:['1','3','#5'],'7':['1','3','5','b7'],maj7:['1','3','5','7'],m7:['1','b3','5','b7'],m7b5:['1','b3','b5','b7'],dim7:['1','b3','b5','bb7'],'5':['1','5']};
+const CHS={'':'',m:'m',dim:'°',aug:'+','7':'7',maj7:'maj7',m7:'m7',m7b5:'m7♭5',dim7:'°7','5':'5'};
+const chName=c=>nm(c.root)+CHS[c.q];
+function quality(t,f,s){if(t===4&&f===7)return s===11?'maj7':s===10?'7':'';if(t===3&&f===7)return s===10?'m7':s===11?'m(maj7)':'m';if(t===3&&f===6)return s===10?'m7b5':s===9?'dim7':'dim';if(t===4&&f===8)return 'aug';return '?'}
+const ROM=['I','II','III','IV','V','VI','VII'];
+
+/* ---------- fingering (shortest hand movement) ---------- */
+function finger(ms,tune=T4,maxF=15){
+ const C=ms.map(m=>{const c=[];tune.forEach((o,s)=>{const f=m-o;if(f>=0&&f<=maxF)c.push({s,f})});return c.length?c:[{s:0,f:Math.max(0,m-tune[0])}]});
+ if(!C.length)return[];
+ const B=[C[0].map(p=>({cost:p.f*.08,back:-1}))];
+ for(let i=1;i<C.length;i++){B.push(C[i].map(p=>{let best=1e9,bk=0;C[i-1].forEach((q,j)=>{const d=(p.f===0||q.f===0)?1:Math.abs(p.f-q.f);const c=B[i-1][j].cost+d+(d>4?(d-4)*1.5:0)+Math.abs(p.s-q.s)*.3+p.f*.08+(p.f>9?(p.f-9)*.5:0);if(c<best){best=c;bk=j}});return{cost:best,back:bk}}))}
+ let j=0;B[B.length-1].forEach((x,i,a)=>{if(x.cost<a[j].cost)j=i});
+ const out=[];for(let i=C.length-1;i>=0;i--){out[i]=C[i][j];j=B[i][j].back}
+ return out}
+
+/* ---------- audio ---------- */
+let AC=null,MG=null,NB=null;
+function ac(){if(!AC){const K=window.AudioContext||window.webkitAudioContext;AC=new K();const cp=AC.createDynamicsCompressor();MG=AC.createGain();MG.gain.value=.8;MG.connect(cp);cp.connect(AC.destination);const len=Math.floor(AC.sampleRate*.5);NB=AC.createBuffer(1,len,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1}if(AC.state==='suspended')AC.resume();return AC}
+function pluck(m,t,dur=.5,v=1){try{const c=ac();t=t??c.currentTime+.01;const f=freq(m+(S.up?12:0));const d=Math.max(.2,dur);
+ const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;const o2=c.createOscillator();o2.type='triangle';o2.frequency.value=f;
+ const og=c.createGain();og.gain.value=.4;const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=1.4;lp.frequency.setValueAtTime(Math.min(f*10+600,9000),t);lp.frequency.exponentialRampToValueAtTime(f*2.5+150,t+.3);
+ const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55*v,t+.006);g.gain.exponentialRampToValueAtTime(.3*v,t+.15);g.gain.exponentialRampToValueAtTime(.16*v,t+d);g.gain.exponentialRampToValueAtTime(.0001,t+d+.1);
+ o.connect(og);og.connect(lp);o2.connect(lp);lp.connect(g);g.connect(MG);o.start(t);o2.start(t);o.stop(t+d+.15);o2.stop(t+d+.15)}catch(e){}}
+function drum(k,t,v=1){try{const c=ac();
+ if(k==='k'){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(.9*v,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(MG);o.start(t);o.stop(t+.32);return}
+ if(k==='c'||k==='C'){const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=k==='C'?1760:1100;g.gain.setValueAtTime(.22*v,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g);g.connect(MG);o.start(t);o.stop(t+.06);return}
+ const n=c.createBufferSource();n.buffer=NB;const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=k==='h'?7000:1200;const g=c.createGain();const dd=k==='h'?.05:.18;g.gain.setValueAtTime((k==='h'?.22:.45)*v,t);g.gain.exponentialRampToValueAtTime(.001,t+dd);n.connect(f);f.connect(g);g.connect(MG);n.start(t);n.stop(t+dd+.02);
+ if(k==='s'){const o=c.createOscillator(),g2=c.createGain();o.type='triangle';o.frequency.value=190;g2.gain.setValueAtTime(.35*v,t);g2.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g2);g2.connect(MG);o.start(t);o.stop(t+.12)}}catch(e){}}
+const PL={timer:null,seq:null,hl:[]};
+function stopAll(){if(PL.timer)clearInterval(PL.timer);PL.timer=null;PL.hl.forEach(clearTimeout);PL.hl=[];const s=PL.seq;PL.seq=null;if(s&&s.onStop)s.onStop()}
+function playSeq(seq){stopAll();const c=ac();PL.seq=seq;const s16=()=>60/(seq.bpm||100)/4;const t0=c.currentTime+.12;let i=0,cyc=0;const ev=seq.ev.slice().sort((a,b)=>a.t-b.t);
+ const tick=()=>{if(PL.seq!==seq)return;const h=c.currentTime+.2;let guard=0;
+  while(guard++<800){if(i>=ev.length){if(seq.loop&&ev.length&&seq.len>0){i=0;cyc++;continue}
+     const end=t0+(cyc*seq.len+seq.len)*s16();clearInterval(PL.timer);PL.timer=null;PL.hl.push(setTimeout(()=>{if(PL.seq===seq)stopAll()},Math.max(0,(end-c.currentTime)*1000+150)));return}
+   const e=ev[i];const t=t0+(cyc*seq.len+e.t)*s16();if(t>h)break;
+   if(e.m!=null)pluck(e.m,t,(e.d||2)*s16()*.92,e.v||1);if(e.dr)drum(e.dr,t,e.v||1);
+   if(seq.onEv&&(e.i!=null||e.beat!=null))PL.hl.push(setTimeout(()=>{if(PL.seq===seq)seq.onEv(e)},Math.max(0,(t-c.currentTime)*1000)));
+   i++}
+  if(PL.hl.length>600)PL.hl=PL.hl.slice(-300)};
+ PL.timer=setInterval(tick,25);tick()}
+function toggle(btn,seq,label){if(PL.seq&&PL.seq.btn===btn){stopAll();return}seq.btn=btn;const lab=label||btn.textContent;const os=seq.onStop;seq.onStop=()=>{btn.textContent=lab;os&&os()};playSeq(seq);btn.textContent='■ Stop'}
+const clicks=(len,v=.5)=>{const e=[];for(let t=0;t<len;t+=4)e.push({t,dr:t%16===0?'C':'c',v});return e};
+function notesEv(notes){let t=0;return notes.map((n,i)=>{const e={t,m:n.m,d:n.d,i:n.i??i};t+=n.d;return e})}
+const total=notes=>notes.reduce((s,n)=>s+n.d,0);
+
+/* ---------- note parser for lessons: "Bb1:4" ---------- */
+function parseNotes(str){return str.trim().split(/\s+/).filter(x=>x&&x!=='|').map((tk,i)=>{const m=tk.match(/^([A-G])(bb|b|#|x)?(-?\d)(?::(\d+))?$/);if(!m)return null;const sp={l:LET.indexOf(m[1]),a:{bb:-2,b:-1,'#':1,x:2}[m[2]]||0};const o=+m[3];return{sp,m:midiOf(sp,o),d:+(m[4]||4),i}}).filter(Boolean)}
+
+/* ---------- resize-driven renderers ---------- */
+const RENDER=new Map();
+const RO=new ResizeObserver(es=>{for(const e of es){const f=RENDER.get(e.target);if(f&&e.contentRect.width>40)f(e.contentRect.width)}});
+function mount(el,f){for(const k of RENDER.keys())if(!k.isConnected){RO.unobserve(k);RENDER.delete(k)}const g=w=>{try{f(Math.floor(w))}catch(err){console.error(err)}};RENDER.set(el,g);RO.observe(el);if(el.clientWidth>40)g(el.clientWidth)}
+const rerender=()=>{for(const[el,f]of RENDER)if(el.isConnected&&el.clientWidth>40)f(el.clientWidth)};
+
+/* ---------- fretboard ---------- */
+const MC={r:['#ff5a36','#fff'],t:['#3cc2b1','#06201d'],b:['#f0b540','#2a1a05'],n:['#efe6d4','#2a170e'],x:['#6d6158','#fff'],a:['#24140c','#efe6d4']};
+function fbSVG(W,o){
+ const ns=o.ns||4,N=o.frets||12;const gap=ns===5?34:38,top=10,bh=gap*ns,H=top+bh+28,ow=52,x0=ow+8,x1=W-10;
+ const sc=f=>.55*f/N+.45*(1-2**(-f/12))/(1-2**(-N/12));const fx=f=>x0+(x1-x0)*sc(f);
+ const cx=f=>f===0?ow*.62:(fx(f-1)+fx(f))/2;const ry=s=>top+gap*(ns-1-s+.5);
+ const tune=ns===5?T5:T4;const names=ns===5?['B','E','A','D','G']:['E','A','D','G'];
+ let h=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grif de bas, ${ns} corzi, ${N} frete"><defs><linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b2d1c"/><stop offset="1" stop-color="#2c180e"/></linearGradient></defs>`;
+ h+=`<rect x="${x0}" y="${top}" width="${x1-x0}" height="${bh}" fill="url(#wd)"/>`;
+ if(o.lo!=null){const a=o.lo===0?ow*.3:fx(o.lo-1),b=fx(Math.min(N,o.lo+4));h+=`<rect x="${a}" y="${top-4}" width="${b-a}" height="${bh+8}" rx="8" fill="#f0b540" fill-opacity=".13" stroke="#f0b540" stroke-width="2"/>`}
+ [3,5,7,9,15,17,19,21].filter(f=>f<=N).forEach(f=>h+=`<circle cx="${cx(f)}" cy="${top+bh/2}" r="6" fill="#e9dfcc" fill-opacity=".8"/>`);
+ [12,24].filter(f=>f<=N).forEach(f=>h+=`<circle cx="${cx(f)}" cy="${top+bh*.27}" r="6" fill="#e9dfcc" fill-opacity=".8"/><circle cx="${cx(f)}" cy="${top+bh*.73}" r="6" fill="#e9dfcc" fill-opacity=".8"/>`);
+ for(let f=1;f<=N;f++)h+=`<line x1="${fx(f)}" y1="${top}" x2="${fx(f)}" y2="${top+bh}" stroke="#bdb6aa" stroke-width="3"/>`;
+ h+=`<rect x="${x0-6}" y="${top-2}" width="7" height="${bh+4}" fill="#efe6d4"/>`;
+ for(let s=0;s<ns;s++){const y=ry(s);h+=`<line x1="${ow*.3}" y1="${y}" x2="${x1}" y2="${y}" stroke="#d9d1c3" stroke-width="${(3.4-s*.55).toFixed(2)}"/><text x="6" y="${y+5}" font-size="14" font-weight="700" fill="#cdbfa8">${names[s]}</text>`}
+ [0,1,3,5,7,9,12,15,17,19,21,24].filter(f=>f<=N).forEach(f=>h+=`<text x="${cx(f)}" y="${top+bh+20}" font-size="13" text-anchor="middle" fill="#bfae96">${f}</text>`);
+ for(let s=0;s<ns;s++)for(let f=0;f<=N;f++){const a=f===0?ow*.3:fx(f-1),b=f===0?x0-6:fx(f);h+=`<rect class="hit" data-s="${s}" data-f="${f}" x="${a}" y="${top+gap*(ns-1-s)}" width="${b-a}" height="${gap}" fill="transparent"/>`}
+ const r=Math.min(gap*.42,15.5);
+ (o.marks||[]).forEach(m=>{if(m.f>N)return;const[bg,fg]=MC[m.c||'n'];const x=cx(m.f),y=ry(m.s);h+=`<g class="mk" data-k="${m.s}-${m.f}" data-s="${m.s}" data-f="${m.f}"><circle cx="${x}" cy="${y}" r="${r}" fill="${bg}" stroke="#000" stroke-opacity=".3" stroke-width="1.5"/><text x="${x}" y="${y+4.6}" text-anchor="middle" font-size="${String(m.txt).length>2?11.5:13.5}" font-weight="700" fill="${fg}" pointer-events="none">${esc(m.txt)}</text></g>`});
+ return h+'</svg>'}
+function mountFB(el,get,onClick){const draw=w=>{const o=get();el.innerHTML=fbSVG(Math.max(w,(o.frets||12)*46+70),o)};mount(el,draw);if(onClick&&!el._fb){el._fb=1;el.addEventListener('click',e=>{const t=e.target.closest('[data-f]');if(t)onClick(+t.dataset.s,+t.dataset.f)})}return()=>draw(el.clientWidth)}
+const fbOn=(el,k)=>{$$('.mk.on',el).forEach(x=>x.classList.remove('on'));if(k){const m=$(`.mk[data-k="${k}"]`,el);if(m)m.classList.add('on')}};
+
+/* ---------- staff + tab ---------- */
+const SHS=[24,21,25,22,19,23,20],FLS=[20,23,19,22,18,21,17],SHO=[3,0,4,1,5,2,6],FLO=[6,2,5,1,4,0,3];
+const ROLEC={R:'var(--acc)','5':'var(--teal)','3':'var(--brass)',a:'var(--mute)'};
+function keySig(notes){const acc={};let n=0,flat=false;notes.forEach(x=>{acc[x.l]=x.a;if(x.a){n++;if(x.a<0)flat=true}});return{acc,n,flat}}
+function score(notes,o){
+ const g=9,zoom=o.zoom||1,W=Math.max(260,o.W/zoom),tab=o.tab!==false,bar=o.bar||16;
+ let t=0;notes.forEach(n=>{n.t=t;t+=n.d});const tot=Math.max(t,1),nb=Math.ceil(tot/bar);
+ const fing=tab?(o.fing||finger(notes.map(n=>n.m))):null;
+ const ks=o.ks||{acc:{},n:0};
+ const head0=44+(ks.n?ks.n*9+6:0)+(o.time!==false?26:0);
+ const dens=Math.max(4,...notes.map(n=>16/Math.max(1,n.d)));
+ const minBar=Math.min(320,Math.max(120,dens*26+24));
+ const per=Math.max(1,Math.min(o.maxPer||4,nb,Math.floor((W-head0-8)/minBar)));
+ const lines=Math.ceil(nb/per),barW=(W-head0-8)/per;
+ const tp=o.chords&&o.chords.length?54:40,lab=notes.some(n=>n.lab);
+ const sysH=tp+4*g+34+(lab?20:0)+(tab?58:0)+8;const H=lines*sysH+4;
+ const ystep=(y0,st)=>y0+4*g-(st-18)*g/2;
+ let s=`<svg width="${Math.round(W*zoom)}" height="${Math.round(H*zoom)}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Partitură în cheia fa${tab?' cu tabulatură':''}" style="font-family:Barlow,sans-serif">`;
+ for(let li=0;li<lines;li++){
+  const y0=li*sysH+tp,bars=Math.min(per,nb-li*per),xe=head0+bars*barW;
+  for(let k=0;k<5;k++)s+=`<line x1="6" x2="${xe}" y1="${y0+k*g}" y2="${y0+k*g}" stroke="currentColor" stroke-opacity=".7"/>`;
+  const fy=y0+g,cx=10;
+  s+=`<path d="M${cx+3} ${fy-1} C${cx+4} ${fy-12} ${cx+23} ${fy-12} ${cx+22} ${fy+2} C${cx+21} ${fy+16} ${cx+9} ${fy+24} ${cx} ${fy+28}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><circle cx="${cx+4}" cy="${fy}" r="3.6" fill="currentColor"/><circle cx="${cx+29}" cy="${fy-4.5}" r="2" fill="currentColor"/><circle cx="${cx+29}" cy="${fy+4.5}" r="2" fill="currentColor"/>`;
+  let kx=46;for(let k=0;k<ks.n;k++){const st=ks.flat?FLS[k]:SHS[k];s+=`<text x="${kx}" y="${ystep(y0,st)+(ks.flat?3:5)}" font-size="17" fill="currentColor">${ks.flat?'♭':'♯'}</text>`;kx+=9}
+  if(o.time!==false){const tx=head0-16;s+=`<text x="${tx}" y="${y0+17}" font-size="22" font-weight="700" text-anchor="middle" fill="currentColor" font-family="Barlow Condensed,sans-serif">${o.ts||4}</text><text x="${tx}" y="${y0+35}" font-size="22" font-weight="700" text-anchor="middle" fill="currentColor" font-family="Barlow Condensed,sans-serif">4</text>`}
+  for(let b=1;b<=bars;b++){const x=head0+b*barW;const last=li*per+b===nb;s+=`<line x1="${x}" x2="${x}" y1="${y0}" y2="${y0+4*g}" stroke="currentColor" stroke-width="${last?3:1.2}"/>`;if(last)s+=`<line x1="${x-5}" x2="${x-5}" y1="${y0}" y2="${y0+4*g}" stroke="currentColor"/>`}
+  if(tab){const ty=y0+4*g+34+(lab?20:0);for(let k=0;k<4;k++)s+=`<line x1="6" x2="${xe}" y1="${ty+k*13}" y2="${ty+k*13}" stroke="currentColor" stroke-opacity=".45"/>`;s+=`<text x="12" y="${ty+11}" font-size="13" font-weight="700" fill="currentColor">T</text><text x="12" y="${ty+24}" font-size="13" font-weight="700" fill="currentColor">A</text><text x="12" y="${ty+37}" font-size="13" font-weight="700" fill="currentColor">B</text>`;for(let b=0;b<=bars;b++){const x=b===0?6:head0+b*barW;s+=`<line x1="${x}" x2="${x}" y1="${ty}" y2="${ty+39}" stroke="currentColor" stroke-opacity=".6"/>`}}
+ }
+ const pos=n=>{const bi=Math.floor(n.t/bar),li=Math.floor(bi/per);const x=head0+(bi%per)*barW+16+((n.t-bi*bar)/bar)*(barW-26);return{x,li,y0:li*sysH+tp,bi}};
+ (o.chords||[]).forEach(c=>{const bi=Math.floor(c.t/bar),li=Math.floor(bi/per);s+=`<text x="${head0+(bi%per)*barW+12}" y="${li*sysH+tp-30}" font-size="16" font-weight="700" fill="currentColor">${esc(c.txt)}</text>`});
+ let st={},cb=-1;const P=notes.map(n=>{const p=pos(n);const step=(octOf(n.sp,n.m)+1)*7+n.sp.l;return{...p,step,y:ystep(p.y0,step),n}});
+ const grp=[];let cur=null;
+ P.forEach((p,i)=>{const n=p.n;if(n.d<4){const beat=Math.floor(n.t/4);if(cur&&cur.beat===beat&&cur.li===p.li&&n.t+n.d<=beat*4+4)cur.m.push(i);else{cur={beat,li:p.li,m:[i]};grp.push(cur)}}else cur=null});
+ const gi={};grp.forEach(G=>G.m.forEach(i=>gi[i]=G));
+ const stemUp=i=>{const G=gi[i];const sts=G?G.m.map(j=>P[j].step):[P[i].step];return sts.reduce((a,b)=>a+b,0)/sts.length<22};
+ P.forEach((p,i)=>{const n=p.n;if(p.bi!==cb){cb=p.bi;st={}}
+  const col=n.role?(ROLEC[n.role]||'currentColor'):'currentColor';let e=`<g data-i="${n.i??i}">`;
+  for(let L=16;L>=p.step;L-=2)e+=`<line x1="${p.x-10}" x2="${p.x+10}" y1="${ystep(p.y0,L)}" y2="${ystep(p.y0,L)}" stroke="currentColor"/>`;
+  for(let L=28;L<=p.step;L+=2)e+=`<line x1="${p.x-10}" x2="${p.x+10}" y1="${ystep(p.y0,L)}" y2="${ystep(p.y0,L)}" stroke="currentColor"/>`;
+  const want=st[p.step]??(ks.acc[n.sp.l]||0);if(n.sp.a!==want){e+=`<text x="${p.x-17}" y="${p.y+5}" font-size="16" text-anchor="middle" fill="currentColor">${n.sp.a===0?'♮':ACC[n.sp.a]}</text>`}st[p.step]=n.sp.a;
+  const hollow=n.d>=8;e+=`<ellipse class="hd" cx="${p.x}" cy="${p.y}" rx="5.9" ry="4.2" transform="rotate(-20 ${p.x} ${p.y})" style="fill:${hollow?'var(--panel)':col};stroke:${col}" stroke-width="${hollow?1.8:.8}"/>`;
+  if(n.d===6||n.d===12||n.d===3)e+=`<circle cx="${p.x+10}" cy="${p.y-((p.step-18)%2===0?g/2:0)}" r="1.8" fill="currentColor"/>`;
+  if(n.d<16){const up=stemUp(i),sx=up?p.x+5.4:p.x-5.4;const G=gi[i];let ye;
+   if(G&&G.m.length>1){const ys=G.m.map(j=>P[j].y);ye=up?Math.min(...ys)-30:Math.max(...ys)+30}else ye=up?p.y-30:p.y+30;
+   e+=`<line x1="${sx}" x2="${sx}" y1="${p.y}" y2="${ye}" stroke="currentColor" stroke-width="1.3"/>`;
+   if(!G||G.m.length===1){if(n.d<4){const fl=n.d<=1?2:1;for(let k=0;k<fl;k++){const yy=ye+(up?k*7:-k*7);e+=`<path d="M${sx} ${yy} q1.5 ${up?9:-9} 9 ${up?13:-13} q2.5 ${up?4:-4} -1 ${up?11:-11}" fill="none" stroke="currentColor" stroke-width="1.6"/>`}}}
+   else{const k=G.m.indexOf(i);if(k===0){const lj=G.m[G.m.length-1];const lx=P[lj].x+(up?5.4:-5.4);e+=`<line x1="${sx}" x2="${lx}" y1="${ye}" y2="${ye}" stroke="currentColor" stroke-width="4.5"/>`}
+    if(n.d<=1||n.d===3){const yy=ye+(up?7:-7);const prv=k>0?P[G.m[k-1]]:null,nxt=k<G.m.length-1?P[G.m[k+1]]:null;
+     if(n.d<=1&&prv&&prv.n.d<=1){const px=prv.x+(up?5.4:-5.4);e+=`<line x1="${px}" x2="${sx}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-width="4.5"/>`}
+     else if(n.d<=1&&!(nxt&&nxt.n.d<=1)){const dx=prv?-8:8;e+=`<line x1="${sx}" x2="${sx+dx}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-width="4.5"/>`}}}}
+  if(n.lab)e+=`<text x="${p.x}" y="${p.y0+4*g+30}" font-size="14" font-weight="700" text-anchor="middle" fill="currentColor">${esc(n.lab)}</text>`;
+  if(tab){const fp=fing[i];const ty=p.y0+4*g+34+(lab?20:0)+(3-fp.s)*13;const tx=String(fp.f);s+=`<rect x="${p.x-(tx.length>1?9:6)}" y="${ty-8}" width="${tx.length>1?18:12}" height="16" style="fill:var(--panel)"/>`;e+=`<text x="${p.x}" y="${ty+5}" font-size="14" font-weight="600" text-anchor="middle" fill="currentColor">${tx}</text>`}
+  s+=e+'</g>'});
+ return s+'</svg>'}
+const hlScore=(el,i)=>{$$('.on',el).forEach(x=>x.classList.remove('on'));if(i!=null)$$(`[data-i="${i}"]`,el).forEach(x=>x.classList.add('on'))};
+
+/* ---------- lessons ---------- */
+const L=[
+{s:'Notele pe grif',h:`<p>Muzica occidentală folosește <b>12 note</b> care se repetă la fiecare octavă. Șapte dintre ele sunt „naturale”: <b>C D E F G A B</b>, adică Do Re Mi Fa Sol La Si. Butonul din colțul de sus schimbă afișarea între cele două sisteme de nume.</p>
+<ul><li>Un <b>fret</b> = un <b>semiton</b>, cea mai mică distanță. Două frete = un <b>ton</b>.</li><li>Între notele naturale vecine e un ton, <b>cu două excepții: E–F și B–C</b>, unde e doar un semiton.</li><li>Notele dintre ele se numesc cu <b>diez ♯</b> (cu un fret mai sus) sau cu <b>bemol ♭</b> (cu un fret mai jos). C♯ și D♭ sunt aceeași clapă, același fret.</li><li>Corzile goale, de la cea mai groasă: <b>E A D G</b>. La fretul 12 regăsești aceeași notă cu o octavă mai sus.</li><li>Fretul 5 de pe o coardă dă nota coardei goale de deasupra. Așa acordezi basul după ureche: toate corzile sunt la distanță de o cvartă.</li></ul>
+<div class="fbw" data-sc="nat" data-fr="12"></div>
+<div class="tip"><b>Trucul octavei:</b> de la orice notă de pe coardele E sau A urci <b>2 corzi și 2 frete</b> și ai aceeași notă cu o octavă mai sus. Cu el găsești orice notă în două locuri.</div>
+<div class="ex" data-t="Octave: E, A, G, C" data-n="E1:4 E2:4 E1:4 E2:4 A1:4 A2:4 A1:4 A2:4 G1:4 G2:4 G1:4 G2:4 C2:4 C3:4 C2:8" data-bpm="90"></div>
+<h3>Exersează</h3><ul><li>Spune cu voce tare notele naturale pe coarda E, de la fretul 0 la 12. Apoi la fel pe coarda A.</li><li>5 minute pe zi de <a href="#antrenament" data-mode="find">„Găsește nota”</a> până treci de 90% corecte.</li></ul>`},
+{s:'Intervale = forme',h:`<p>Un <b>interval</b> e distanța dintre două note. La pian, intervalele arată diferit în fiecare tonalitate. La bas <b>au aceeași formă peste tot</b>: muți forma și ai schimbat tonalitatea. Ăsta e superputerea basistului.</p>
+<div class="fbw" data-marks="1,3,R;1,4,♭2;1,5,2;2,1,♭3;2,2,3;2,3,4;2,4,♭5;2,5,5;3,1,♭6;3,2,6;3,3,♭7;3,4,7;3,5,8" data-fr="7"></div>
+<p class="lbl">Rădăcina R e Do, pe coarda A la fretul 3. Fiecare cerc arată unde găsești intervalul.</p>
+<div class="scroll"><table><thead><tr><th>Semitonuri</th><th>Interval</th><th>Forma pe grif, de la rădăcină</th><th></th></tr></thead><tbody data-ivtable></tbody></table></div>
+<div class="tip">Cele mai importante pentru bas: <b>octava</b> (2 corzi, 2 frete), <b>cvinta</b> (o coardă mai sus, 2 frete), <b>cvarta</b> (o coardă mai sus, același fret) și <b>terțele</b> (mare: +4 frete, mică: +3). Ele formează acordurile.</div>
+<h3>Exersează</h3><ul><li>Cântă forma de cvintă pe toate rădăcinile coardei E, fret cu fret.</li><li><a href="#antrenament" data-mode="int">Intervale după ureche</a>, nivelul ușor.</li></ul>`},
+{s:'Gama majoră',h:`<p>O <b>gamă</b> e un set de note pe care piesa le folosește. Gama majoră are rețeta <b>T T S T T T S</b> (T = ton = 2 frete, S = semiton = 1 fret). Pornește de pe orice notă, aplică rețeta și obții gama majoră a acelei note.</p>
+<p><b>Do major</b> nu are nicio alterație: C D E F G A B. Notele se numerotează cu <b>trepte</b>, de la 1 la 7. Treapta 1 e „acasă”, 5 e cea mai puternică după ea, iar 3 decide dacă sună major sau minor.</p>
+<div class="fbw" data-sc="maj" data-r="0" data-fr="12" data-lab="d" data-win="2"></div>
+<div class="tip"><b>Un deget pe fret:</b> forma de la fretul 2 (Do pe coarda A, fretul 3) se cântă cu degetele 2-4, 1-2-4, 1-3-4. Mut-o oriunde și ai altă gamă majoră.</div>
+<div class="ex" data-t="Do major, o octavă, sus și jos" data-n="C2 D2 E2 F2 G2 A2 B2 C3 B2 A2 G2 F2 E2 D2 C2:8" data-bpm="96"></div>
+<h3>Exersează</h3><ul><li>Cântă forma în G (fretul 3 pe coarda E), A, C și F. E aceeași formă.</li><li>Sus și jos la 60 de bpm, apoi crește cu câte 5.</li></ul>`},
+{s:'Gama minoră',h:`<p>Rețeta gamei minore naturale: <b>T S T T S T T</b>, adică trepte 1 2 ♭3 4 5 ♭6 ♭7. Față de majoră are trei note coborâte, iar cea mai importantă e <b>♭3, terța mică</b>: ea dă culoarea tristă.</p>
+<p><b>La minor are exact notele lui Do major</b>, dar „acasă” e La. Cele două se numesc <b>relative</b>. Orice gamă majoră are o relativă minoră pe treapta 6, cu 3 semitonuri mai jos: G major ↔ E minor, F major ↔ D minor.</p>
+<div class="fbw" data-sc="min" data-r="9" data-fr="12" data-lab="d" data-win="5"></div>
+<div class="ex" data-t="La minor, o octavă, sus și jos" data-n="A1 B1 C2 D2 E2 F2 G2 A2 G2 F2 E2 D2 C2 B1 A1:8" data-bpm="96"></div>
+<div class="tip"><b>Major sau minor?</b> Cântă rădăcina, apoi terța. Terța mare sună luminos, terța mică sună întunecat. Testează-te la <a href="#antrenament" data-mode="chord">„Major sau minor”</a>.</div>`},
+{s:'Pentatonica și blues',h:`<p><b>Pentatonica minoră</b> = gama minoră fără treptele 2 și ♭6: <b>1 ♭3 4 5 ♭7</b>. Fără cele două note „cu tensiune”, aproape orice combinație sună bine. De aceea e gama de bază pentru riff-uri și fill-uri.</p>
+<p><b>Pentatonica majoră</b> (1 2 3 5 6) are aceleași note ca relativa ei minoră. La minor pentatonic și Do major pentatonic sunt identice. <b>Gama blues</b> adaugă ♭5, nota care „scârțâie” frumos, cântată în trecere.</p>
+<div class="fbw" data-sc="pmin" data-r="9" data-fr="12" data-lab="d" data-win="5"></div>
+<div class="ex" data-t="Riff în La minor pentatonic" data-n="A1:2 A1:2 C2:2 D2:2 E2:2 G2:2 A2:2 G2:2 E2:2 D2:2 C2:2 D2:2 Eb2:2 E2:2 G1:2 G#1:2" data-ch="Am|Am" data-bpm="100"></div>
+<h3>Exersează</h3><ul><li>Învață „cutia” de la fretul 5 (vezi grif-ul), apoi mut-o la fretul 3 pentru Sol minor.</li><li>Pune un ritm în <a href="#compune">Compune</a> pe Am și improvizează cu cutia.</li></ul>`},
+{s:'Ritmul',h:`<p>Basul e jumătate din secția ritmică. O notă bună cântată la momentul greșit sună greșit. Muzica se împarte în <b>măsuri</b>. În <b>4/4</b>, cea mai comună, fiecare măsură are 4 timpi și numeri „1 2 3 4”.</p>
+<div class="scroll"><table><thead><tr><th>Valoare</th><th>Durată în 4/4</th><th>Cum numeri</th></tr></thead><tbody>
+<tr><td>Notă întreagă</td><td class="n">4 timpi</td><td>1 2 3 4</td></tr><tr><td>Doime</td><td class="n">2 timpi</td><td>1 (2) 3 (4)</td></tr><tr><td>Pătrime</td><td class="n">1 timp</td><td>1 2 3 4</td></tr><tr><td>Optime</td><td class="n">½ timp</td><td>1 și 2 și 3 și 4 și</td></tr><tr><td>Șaisprezecime</td><td class="n">¼ timp</td><td>1 e și a 2 e și a…</td></tr><tr><td>Punct după notă</td><td class="n">+ jumătate</td><td>pătrime cu punct = 1½ timpi</td></tr></tbody></table></div>
+<p>Pentru fiecare valoare există și o <b>pauză</b> de aceeași durată. Pauzele sunt la fel de importante ca notele: oprești sunetul cu mâna stângă sau cu degetul mare.</p>
+<div class="ex" data-t="Pătrimi, optimi, șaisprezecimi și punct" data-n="A1:4 A1:4 A1:2 A1:2 A1:4 A1:6 A1:2 A1:2 A1:1 A1:1 A1:4" data-bpm="80"></div>
+<div class="tip"><b>Ascultă toba mare (kick).</b> Basul și kick-ul sunt o singură idee ritmică. Când nu știi ce ritm să cânți, cântă rădăcina exact pe loviturile de kick.</div>
+<h3>Exersează</h3><ul><li>Metronomul de pe <a href="#acasa">pagina principală</a> la 60 bpm: patru măsuri de pătrimi, patru de optimi, patru de șaisprezecimi pe coarda E goală, fără oprire.</li><li>Numără cu voce tare „1 și 2 și”.</li></ul>`},
+{s:'Cheia fa și portativul',h:`<p>Basul se scrie în <b>cheia fa</b>. Liniile, de jos în sus: <b>Sol Si Re Fa La</b> (G B D F A). Spațiile: <b>La Do Mi Sol</b> (A C E G). Basul <b>sună cu o octavă mai jos</b> decât e scris.</p>
+<div class="ex" data-t="Notele de pe linii, apoi din spații" data-n="G1 B1 D2 F2 A2 A1 C2 E2 G2:8" data-lab="1" data-bpm="80"></div>
+<ul><li>Coarda <b>E goală</b> = prima linie suplimentară sub portativ.</li><li>Coarda <b>A goală</b> = primul spațiu. Coarda <b>D goală</b> = linia din mijloc. Coarda <b>G goală</b> = al patrulea spațiu.</li><li><b>Armura</b> de la începutul rândului (diezii sau bemolii) spune ce note sunt alterate pe toată piesa. Un <b>becar ♮</b> anulează o alterație până la sfârșitul măsurii.</li></ul>
+<div class="ex" data-t="Corzile goale: E, A, D, G" data-n="E1:8 A1:8 D2:8 G2:8" data-bpm="70"></div>
+<div class="tip">Tabulatura e rapidă, dar nu arată ritmul. Partitura arată tot. Merită 5 minute pe zi: <a href="#antrenament" data-mode="read">Citește portativul</a> și <a href="#partituri">Grif → portativ</a>.</div>`},
+{s:'Acorduri și arpegii',h:`<p>Un <b>acord</b> = cel puțin 3 note cântate împreună. <b>Triada</b> se construiește din trepte sărite ale gamei: 1, 3, 5. Când basul cântă notele unui acord una câte una, cântă un <b>arpegiu</b>.</p>
+<div class="scroll"><table><thead><tr><th>Acord</th><th>Notare</th><th>Formula</th></tr></thead><tbody>
+<tr><td>Major</td><td>C</td><td>1 3 5</td></tr><tr><td>Minor</td><td>Cm</td><td>1 ♭3 5</td></tr><tr><td>Micșorat</td><td>C°</td><td>1 ♭3 ♭5</td></tr><tr><td>Mărit</td><td>C+</td><td>1 3 ♯5</td></tr><tr><td>Dominant 7</td><td>C7</td><td>1 3 5 ♭7</td></tr><tr><td>Major 7</td><td>Cmaj7</td><td>1 3 5 7</td></tr><tr><td>Minor 7</td><td>Cm7</td><td>1 ♭3 5 ♭7</td></tr><tr><td>Semi-micșorat</td><td>Cm7♭5 sau Cø</td><td>1 ♭3 ♭5 ♭7</td></tr></tbody></table></div>
+<div class="fbw" data-sc="amaj" data-r="0" data-fr="12" data-lab="d"></div>
+<ul><li>Basul cântă de obicei <b>rădăcina pe timpul 1</b>. Notele arpegiului sunt „notele sigure” pentru restul măsurii.</li><li><b>C/E</b> (acord „slash”) înseamnă acordul C cu <b>E în bas</b>. Basistul cântă ce e după bară.</li></ul>
+<div class="ex" data-t="Arpegii: C, Am, F, G" data-n="C2 E2 G2 C3 A1 C2 E2 A2 F1 A1 C2 F2 G1 B1 D2 G2" data-ch="C|Am|F|G" data-bpm="96"></div>`},
+{s:'Tonalitate și progresii',h:`<p>Construiește câte o triadă pe fiecare treaptă a gamei majore și obții <b>acordurile tonalității</b>. Ele se notează cu cifre romane: mari pentru major, mici pentru minor.</p>
+<div class="scroll"><table><thead><tr><th>Treapta</th><th>I</th><th>ii</th><th>iii</th><th>IV</th><th>V</th><th>vi</th><th>vii°</th></tr></thead><tbody><tr><td>Do major</td><td>C</td><td>Dm</td><td>Em</td><td>F</td><td>G</td><td>Am</td><td>B°</td></tr><tr><td>Sol major</td><td>G</td><td>Am</td><td>Bm</td><td>C</td><td>D</td><td>Em</td><td>F♯°</td></tr></tbody></table></div>
+<h3>Progresii pe care le-ai cântat deja</h3><ul><li><b>I–V–vi–IV</b> (C G Am F): sute de piese pop.</li><li><b>I–IV–V</b>: rock and roll, punk, blues.</li><li><b>vi–IV–I–V</b>: aceleași acorduri, start trist.</li><li><b>ii–V–I</b> (Dm7 G7 Cmaj7): fundația jazzului.</li><li><b>Blues în 12 măsuri</b>: I I I I · IV IV I I · V IV I V.</li></ul>
+<div class="tip"><b>Cum afli tonalitatea unei piese:</b> scrie acordurile, caută gama majoră care le conține pe toate și ascultă unde „se odihnește” piesa. Dacă are C, G, Am și F, e în Do major, sau în La minor dacă se oprește pe Am. Cu cifre romane, transpui doar mutând forma.</div>
+<h3>Cercul cvintelor și armurile</h3><p>Fiecare tonalitate majoră are un număr fix de alterații. Mergând cu câte o cvintă în sus apare un diez în plus. Mergând cu o cvintă în jos apare un bemol în plus.</p>
+<div class="scroll"><table><thead><tr><th>Major</th><th>Alterații</th><th>Care</th><th>Relativa minoră</th></tr></thead><tbody data-circle></tbody></table></div>
+<div class="ex" data-t="I–V–vi–IV în Do: rădăcini în pătrimi" data-n="C2 C2 C2 C2 G1 G1 G1 G1 A1 A1 A1 A1 F1 F1 F1 F1" data-ch="C|G|Am|F" data-bpm="100"></div>`},
+{s:'Cum compui o linie',h:`<p>Metoda de mai jos e scara pe care o urcă orice basist. Ia orice progresie și treci prin pași pe rând. Fiecare pas adaugă ceva la cel dinainte.</p>
+<ol><li><b>Rădăcina pe timpul 1.</b> Întotdeauna funcționează.</li><li><b>Rădăcină + cvintă (+ octavă).</b> Mișcare fără risc, pentru că cvinta e în aproape orice acord.</li><li><b>Notele acordului</b> (arpegiul): terța spune ascultătorului dacă acordul e major sau minor.</li><li><b>Note de trecere</b> din gamă, pe timpii slabi, între două note ale acordului.</li><li><b>Note de apropiere</b>: pe ultimul timp, cu un semiton sub sau peste rădăcina acordului următor. Ele „trag” urechea spre schimbare.</li><li><b>Ritm înainte de note:</b> aliniază-te cu kick-ul, lasă spațiu, repetă un motiv de 1–2 măsuri și schimbă doar finalul frazei.</li></ol>
+<div class="ex" data-t="Pasul 1: doar rădăcini" data-n="C2:16 A1:16 F1:16 G1:16" data-ch="C|Am|F|G" data-bpm="100"></div>
+<div class="ex" data-t="Pasul 2: rădăcină și cvintă" data-n="C2:8 G2:8 A1:8 E2:8 F1:8 C2:8 G1:8 D2:8" data-ch="C|Am|F|G" data-bpm="100"></div>
+<div class="ex" data-t="Pasul 3–5: arpegiu și note de apropiere" data-n="C2 E2 G2 B1 A1 C2 E2 E1 F1 A1 C2 F#1 G1 B1 D2 B1" data-ch="C|Am|F|G" data-bpm="100"></div>
+<p class="lbl">În ultimul exemplu, B1 duce spre A, E1 spre F, F♯1 spre G și B1 înapoi spre C. Toate sunt note de apropiere.</p>
+<p><a class="btn pri" href="#compune">Deschide generatorul de linii</a></p>`},
+{s:'Rock și pop',h:`<ul><li><b>Optimi pe rădăcină:</b> motorul rock-ului. Uniformitatea e totul: aceeași forță și aceeași lungime la fiecare notă.</li><li><b>Pedală:</b> aceeași notă de bas în timp ce acordurile se schimbă deasupra. Creează tensiune.</li><li><b>Octave:</b> rădăcină și octavă alternate. Disco, dance, pop.</li><li><b>Linii melodice:</b> în pop, basul „cântă” cu note din arpegiu și note de trecere, cu ritm sincopat (pătrime cu punct și optime).</li><li><b>Fill-uri:</b> doar la sfârșit de frază, de obicei în ultimii 2 timpi ai măsurii a 4-a sau a 8-a. Altfel, ții groove-ul.</li></ul>
+<div class="ex" data-t="Rock: optimi pe E cu apropiere cromatică" data-n="E1:2 E1:2 E1:2 E1:2 E1:2 E1:2 G1:2 G#1:2 A1:2 A1:2 A1:2 A1:2 A1:2 A1:2 G1:2 F#1:2" data-ch="E|A" data-bpm="120"></div>
+<div class="ex" data-t="Pop: linie melodică pe C–Am–F–G" data-n="C2:6 C2:2 E2:4 G2:4 A1:6 A1:2 C2:4 E2:4 F1:6 F1:2 A1:4 C2:4 G1:6 G1:2 B1:4 D2:4" data-ch="C|Am|F|G" data-bpm="100"></div>
+<div class="tip"><b>Tehnică:</b> alternează degetele arătător și mijlociu (i–m) fără excepție. Oprește corzile pe care nu le cânți cu degetul mare al mâinii drepte și cu degetele libere ale stângii.</div>`},
+{s:'Walking bass (jazz)',h:`<p>Walking bass = <b>câte o pătrime pe fiecare timp</b>, o linie care „merge” continuu prin acorduri. Rețeta pentru fiecare măsură:</p>
+<ol><li><b>Timpul 1:</b> rădăcina acordului.</li><li><b>Timpii 2–3:</b> note din acord (3, 5, 7) sau din gamă, de preferat în pași mici.</li><li><b>Timpul 4:</b> notă de apropiere spre rădăcina următoare, un semiton dedesubt sau deasupra, sau cvinta acordului următor.</li></ol>
+<div class="ex" data-t="ii–V–I în Do: Dm7, G7, Cmaj7" data-n="D2 F2 A2 G#2 G2 F2 D2 C#2 C2 E2 G2 A2 B2 G2 E2 C#2" data-ch="Dm7|G7|Cmaj7|Cmaj7" data-bpm="120"></div>
+<ul><li><b>Swing:</b> pătrimi lungi și legate, cu un accent ușor pe 2 și 4, unde vin hi-hat-ul și pocnetul degetelor.</li><li>Variază direcția: nu urca la nesfârșit. Schimbă direcția la fiecare 1–2 măsuri ca să rămâi în registru.</li><li>Începe pe blues: în <a href="#compune">Compune</a> alege „Blues 12 măsuri” și stilul „Jazz: walking bass”.</li></ul>`},
+{s:'Metal și punk',h:`<ul><li><b>Downpicking:</b> doar lovituri în jos cu pana, pentru un atac identic la fiecare notă. Construiește-ți rezistența cu metronomul: +5 bpm pe săptămână.</li><li><b>Palm mute:</b> podul palmei drepte stă ușor pe corzi, lângă căluș. Sunetul devine scurt și „gras”.</li><li><b>Galop:</b> o optime și două șaisprezecimi, repetate (ta, ta-ta). Mâna dreaptă: jos, jos-sus sau numai jos la tempo moderat.</li><li><b>Drop D:</b> coarda E coborâtă la D, ca să cânți power chords cu un deget.</li><li><b>Sunet întunecat:</b> modul frigic (♭2: E–F) și minora armonică.</li><li><b>Punk:</b> optimi constante pe rădăcină la 160–200 bpm. Fără ornamente, doar energie și precizie.</li></ul>
+<div class="ex" data-t="Galop metal în Mi (frigic)" data-n="E1:2 E1:1 E1:1 E1:2 E1:1 E1:1 E1:2 E1:1 E1:1 F1:2 F1:1 F1:1 E1:2 E1:1 E1:1 E1:2 E1:1 E1:1 G1:2 G1:1 G1:1 F1:2 F1:1 F1:1" data-ch="E5|E5" data-bpm="140"></div>
+<div class="ex" data-t="Punk: optimi pe A, F, G" data-n="A1:2 A1:2 A1:2 A1:2 A1:2 A1:2 A1:2 A1:2 F1:2 F1:2 F1:2 F1:2 G1:2 G1:2 G1:2 G1:2" data-ch="A5|F5 G5" data-bpm="180"></div>`},
+{s:'Modurile',h:`<p>Un <b>mod</b> folosește aceleași 7 note ca o gamă majoră, dar cu alt „acasă”. Fiecare are o culoare proprie:</p>
+<div class="scroll"><table><thead><tr><th>Mod</th><th>Pornește pe</th><th>Formula</th><th>Unde îl folosești</th></tr></thead><tbody>
+<tr><td>Ionian</td><td>treapta 1</td><td>1 2 3 4 5 6 7</td><td>gama majoră</td></tr><tr><td>Doric</td><td>treapta 2</td><td>1 2 ♭3 4 5 6 ♭7</td><td>funk, jazz, peste m7</td></tr><tr><td>Frigic</td><td>treapta 3</td><td>1 ♭2 ♭3 4 5 ♭6 ♭7</td><td>metal, flamenco</td></tr><tr><td>Lidic</td><td>treapta 4</td><td>1 2 3 ♯4 5 6 7</td><td>coloane sonore, prog</td></tr><tr><td>Mixolidic</td><td>treapta 5</td><td>1 2 3 4 5 6 ♭7</td><td>blues, rock, peste acorduri 7</td></tr><tr><td>Eolian</td><td>treapta 6</td><td>1 2 ♭3 4 5 ♭6 ♭7</td><td>minora naturală</td></tr><tr><td>Locric</td><td>treapta 7</td><td>1 ♭2 ♭3 4 ♭5 ♭6 ♭7</td><td>peste m7♭5</td></tr></tbody></table></div>
+<div class="ex" data-t="Re doric: notele lui Do major, acasă pe Re" data-n="D2 E2 F2 G2 A2 B2 C3 D3:8 A2:8" data-bpm="100"></div>
+<div class="ex" data-t="Sol mixolidic: majoră cu ♭7" data-n="G1 A1 B1 C2 D2 E2 F2 G2:8 D2:8" data-bpm="100"></div>
+<div class="tip">Ca să auzi culoarea unui mod, cântă-l peste rădăcina lui ținută mult (o „dronă”). Toate modurile, în orice tonalitate, sunt în <a href="#grif">Grif și game</a>.</div>`}];
+L.forEach((x,i)=>x.i=i+1);
+
+function lessonHTML(n){const x=L[n-1];return`<div class="lbl">Lecția ${n} din ${L.length}</div><h2>${x.s}</h2>${x.h}<div class="nav2">${n>1?`<a class="btn" href="#lectia-${n-1}">← ${L[n-2].s}</a>`:'<span></span>'}<button class="btn ${S.done[n]?'':'pri'}" type="button" id="doneBtn">${S.done[n]?'✓ Terminată (apasă ca s-o redeschizi)':'Am terminat lecția'}</button>${n<L.length?`<a class="btn" href="#lectia-${n+1}">${L[n].s} →</a>`:'<span></span>'}</div>`}
+
+function hydrate(root){
+ $$('.ex',root).forEach(el=>{const notes=parseNotes(el.dataset.n);if(el.dataset.lab)notes.forEach(n=>n.lab=nm(n.sp));const ch=(el.dataset.ch||'').split('|').filter(Boolean);const bpm=+el.dataset.bpm||90;
+  el.innerHTML=`<div class="exh"><b>${esc(el.dataset.t||'Exemplu')}</b><button class="btn sm pri" type="button">▶ Ascultă</button></div><div class="sc"></div>`;
+  const sc=$('.sc',el);const fing=finger(notes.map(n=>n.m));mount(sc,W=>{if(el.dataset.lab)notes.forEach(n=>n.lab=nm(n.sp));sc.innerHTML=score(notes,{W,fing,chords:ch.map((c,i)=>({t:i*16,txt:c}))})});
+  const len=Math.ceil(total(notes)/16)*16;const b=$('button',el);b.onclick=()=>toggle(b,{ev:[...notesEv(notes),...clicks(len,.35)],len,bpm,loop:false,onEv:e=>hlScore(sc,e.i),onStop:()=>hlScore(sc,null)},'▶ Ascultă')});
+ $$('.fbw',root).forEach(el=>{el.classList.add('fbx');const fr=+el.dataset.fr||12;
+  const get=()=>{let marks=[];
+   if(el.dataset.marks)marks=el.dataset.marks.split(';').map(t=>{const[s,f,x]=t.split(',');return{s:+s,f:+f,txt:x,c:x==='R'?'r':x==='5'?'t':/3/.test(x)?'b':'n'}});
+   else if(el.dataset.sc==='nat'){for(let s=0;s<4;s++)for(let f=0;f<=fr;f++){const pc=(T4[s]+f)%12;if(LPC.includes(pc))marks.push({s,f,txt:nm(spPc(pc)),c:pc===0?'r':'n'})}}
+   else marks=scaleMarks(+el.dataset.r,el.dataset.sc,el.dataset.lab||'n',4,fr,el.dataset.win!=null?+el.dataset.win:null);
+   return{frets:fr,marks,lo:el.dataset.win!=null?+el.dataset.win:null}};
+  mountFB(el,get,(s,f)=>{pluck(T4[s]+f);fbOn(el,s+'-'+f)})});
+ const iv=$('[data-ivtable]',root);if(iv){const SH2=['același fret','+1 fret','+2 frete','+3 frete, sau o coardă mai sus și −2','+4 frete, sau o coardă mai sus și −1','o coardă mai sus, același fret','o coardă mai sus și +1','o coardă mai sus și +2','2 corzi mai sus și −2','2 corzi mai sus și −1','2 corzi mai sus, același fret','2 corzi mai sus și +1','2 corzi mai sus și +2'];
+  iv.innerHTML=IVN.map((n,i)=>`<tr><td class="n">${i}</td><td><b>${n}</b></td><td>${SH2[i]}</td><td><button class="btn sm" type="button" data-iv="${i}" aria-label="Ascultă ${n}">▶</button></td></tr>`).join('');
+  iv.onclick=e=>{const b=e.target.closest('[data-iv]');if(!b)return;const n=+b.dataset.iv;playSeq({ev:[{t:0,m:36,d:4},{t:4,m:36+n,d:4},{t:8,m:36,d:4},{t:8,m:36+n,d:4}],len:12,bpm:100})}}
+ const ci=$('[data-circle]',root);if(ci){const ord=[0,7,2,9,4,11,6,5,10,3,8,1];ci.innerHTML=ord.map(pc=>{const b=bestSpell(pc,SCALES[0].iv.split(' '));const alt=b.notes.filter(x=>x.a);const ord2=alt.length&&alt[0].a<0?FLO:SHO;alt.sort((p,q)=>ord2.indexOf(p.l)-ord2.indexOf(q.l));return`<tr><td><b>${nm(b.root)}</b></td><td class="n">${alt.length?alt.length+(alt[0].a<0?' ♭':' ♯'):'0'}</td><td>${alt.map(nm).join(' ')||'—'}</td><td>${nm(b.notes[5])}m</td></tr>`}).join('')}
+}
+function scaleMarks(rpc,id,lab,ns,fr,lo){const sc=scById(id);const ivs=sc.iv.split(' ');const sp=bestSpell(rpc,ivs);const tune=ns===5?T5:T4;const arp=id[0]==='a';const marks=[];
+ for(let s=0;s<ns;s++)for(let f=0;f<=fr;f++){if(lo!=null&&(f<lo||f>lo+4)&&!(lo===0&&f===0))continue;const pc=(tune[s]+f)%12;const k=sp.notes.findIndex(x=>pcOf(x)===pc);if(k<0)continue;const x=sp.notes[k];const ivs2=x.iv;
+  const c=k===0?'r':arp?(/3/.test(ivs2)?'b':/5/.test(ivs2)?'t':'n'):(/^5$/.test(ivs2)?'t':/^b?3$/.test(ivs2)?'b':'n');marks.push({s,f,txt:lab==='d'?(k===0?'R':ivLab(ivs2)):nm(x),c})}
+ return marks}
+
+/* ---------- views ---------- */
+const VIEWS=['acasa','grif','teorie','partituri','antrenament','compune'];let cur='acasa';const R={};
+function route(){let h=location.hash.slice(1)||'acasa';const m=h.match(/^lectia-(\d+)$/);if(m){S.lesson=Math.min(L.length,Math.max(1,+m[1]));save();h='teorie'}if(!VIEWS.includes(h))h='acasa';show(h)}
+function show(v){stopAll();cur=v;$$('.view').forEach(x=>x.classList.toggle('cur',x.id==='v-'+v));$$('.nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});R[v]();}
+window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-mode]');if(a)T.mode=a.dataset.mode});
+
+/* ---------- home ---------- */
+const nextLesson=()=>{for(let i=1;i<=L.length;i++)if(!S.done[i])return i;return L.length};
+const ROUT=[{t:'Încălzire cromatică 1-2-3-4 pe toate corzile, la 70 bpm',h:'#acasa',a:'metronom'},{t:'',h:'#grif',a:'deschide'},{t:'Antrenament: note pe grif și citire',h:'#antrenament',a:'deschide'},{t:'',h:'',a:'deschide'},{t:'Compune o linie nouă și cânt-o de 4 ori',h:'#compune',a:'deschide'}];
+const dayIdx=()=>{const d=new Date();return Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/864e5)};
+const scaleOfDay=()=>{const i=dayIdx();const ids=['maj','min','pmin','pmaj','blues','dor','mix'];return{r:(i*7)%12,sc:ids[i%7]}};
+function streak(){let n=0;const d=new Date();if(!S.rt[dstr(d)]||!Object.values(S.rt[dstr(d)]).some(Boolean))d.setDate(d.getDate()-1);for(;;){const r=S.rt[dstr(d)];if(r&&Object.values(r).some(Boolean)){n++;d.setDate(d.getDate()-1)}else break}return n}
+R.acasa=()=>{const nx=nextLesson();const rh=48,top=86,n=L.length,H=top+n*rh+18,bx=22,bw=76;
+ let s=`<svg width="120" height="${H}" viewBox="0 0 120 ${H}" aria-hidden="true"><path d="M${bx-4} ${top} L${bx-12} 22 Q60 2 ${bx+bw+12} 22 L${bx+bw+4} ${top}Z" fill="#3a2216"/>`;
+ [[bx-4,34],[bx-4,62],[bx+bw+4,34],[bx+bw+4,62]].forEach(([x,y])=>s+=`<circle cx="${x}" cy="${y}" r="8" fill="#cfc8bb"/><circle cx="${x}" cy="${y}" r="3" fill="#7d756a"/>`);
+ s+=`<rect x="${bx}" y="${top}" width="${bw}" height="${n*rh+12}" fill="#3a2216"/><rect x="${bx-2}" y="${top-4}" width="${bw+4}" height="7" fill="#efe6d4"/>`;
+ for(let i=1;i<=n;i++)s+=`<line x1="${bx}" x2="${bx+bw}" y1="${top+i*rh}" y2="${top+i*rh}" stroke="#bdb6aa" stroke-width="3"/>`;
+ for(let i=0;i<n;i++){const cy=top+(i+.5)*rh,cx=bx+bw/2;s+=S.done[i+1]?`<circle cx="${cx}" cy="${cy}" r="9" fill="#efe6d4"/>`:(i+1===nx?`<circle class="pulse" cx="${cx}" cy="${cy}" r="9" fill="#ff5a36"/>`:`<circle cx="${cx}" cy="${cy}" r="6" fill="none" stroke="#efe6d4" stroke-opacity=".45" stroke-width="2"/>`)}
+ for(let k=0;k<4;k++){const x=bx+12+k*(bw-24)/3;s+=`<line x1="${x}" x2="${x}" y1="${k<2?34:62}" y2="${H}" stroke="#d9d1c3" stroke-width="${(3-k*.45).toFixed(2)}"/>`}
+ $('#neck').innerHTML=s+'</svg>';
+ $('#lessonList').innerHTML=L.map(x=>`<li><button type="button" data-l="${x.i}" class="${x.i===nx&&!S.done[x.i]?'nx':''}"><span class="k">${x.i}</span><span class="t">${x.s}</span><span class="s">${S.done[x.i]?'✓':x.i===nx?'următoarea':''}</span></button></li>`).join('');
+ const dn=Object.values(S.done).filter(Boolean).length;
+ $('#nextCard').innerHTML=dn>=L.length?`<h3 style="margin-top:0">Ai terminat toate lecțiile</h3><p>Acum totul e practică. Compune câte o linie pe zi și ia piesele trupei la analiză: tonalitate, trepte, ce rol are fiecare notă.</p><a class="btn pri" href="#compune">Compune</a>`:`<div class="lbl">Urmează lecția ${nx}</div><h2 style="margin:.1em 0 .3em">${L[nx-1].s}</h2><p class="lbl" style="margin-bottom:12px">${dn} din ${L.length} lecții terminate</p><a class="btn pri" href="#lectia-${nx}">Începe lecția</a>`;
+ let ok=0,tt=0;Object.values(S.stats).forEach(x=>{ok+=x.ok||0;tt+=x.n||0});
+ $('#stats').innerHTML=`<div><b>${dn}/${L.length}</b><span>lecții</span></div><div><b>${streak()}</b><span>zile la rând</span></div><div><b>${tt?Math.round(ok/tt*100)+'%':'—'}</b><span>corecte din ${tt}</span></div>`;
+ const sd=scaleOfDay(),sp=bestSpell(sd.r,scById(sd.sc).iv.split(' '));ROUT[1].t=`Gama zilei: ${nm(sp.root)}, ${scById(sd.sc).n}. Sus și jos în 3 poziții`;ROUT[3].t=`Lecția ${nx}: ${L[nx-1].s}`;ROUT[3].h='#lectia-'+nx;
+ const td=S.rt[today()]||{};$('#todo').innerHTML=ROUT.map((x,i)=>`<li><input type="checkbox" id="rt${i}" data-r="${i}" ${td[i]?'checked':''}><label for="rt${i}">${esc(x.t)}</label>${x.a==='metronom'?'':`<a href="${x.h}" data-rt="${i}">${x.a}</a>`}</li>`).join('')};
+$('#lessonList').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)location.hash='lectia-'+b.dataset.l});
+$('#todo').addEventListener('change',e=>{const c=e.target.closest('[data-r]');if(!c)return;const d=today();S.rt[d]=S.rt[d]||{};S.rt[d][c.dataset.r]=c.checked;save();const st=$('#stats div:nth-child(2) b');if(st)st.textContent=streak()});
+$('#todo').addEventListener('click',e=>{const a=e.target.closest('[data-rt]');if(a&&a.dataset.rt==='1'){const sd=scaleOfDay();G.r=sd.r;G.sc=sd.sc;G.win=null}});
+/* metronome */
+const M={bpm:80,sig:4,sub:1,taps:[]};
+const mBeats=()=>{$('#mBeats').innerHTML=Array.from({length:M.sig},(_,i)=>`<i data-b="${i}" class="${i===0?'a':''}"></i>`).join('')};mBeats();
+function mSet(v){M.bpm=Math.max(40,Math.min(240,Math.round(v)));$('#mBpm').textContent=M.bpm;$('#mRange').value=M.bpm;if(PL.seq&&PL.seq.btn===$('#mGo'))mStart()}
+function mStart(){const len=M.sig*4,ev=[];for(let b=0;b<M.sig;b++){ev.push({t:b*4,dr:b===0?'C':'c',v:1,beat:b});if(M.sub>1)for(let k=1;k<M.sub;k++)ev.push({t:b*4+k*4/M.sub,dr:'c',v:.35})}
+ const btn=$('#mGo');const seq={ev,len,bpm:M.bpm,loop:true,btn,onEv:e=>{$$('#mBeats i').forEach(x=>x.classList.toggle('on',+x.dataset.b===e.beat))},onStop:()=>{btn.textContent='▶ Start';$$('#mBeats i').forEach(x=>x.classList.remove('on'))}};playSeq(seq);btn.textContent='■ Stop'}
+$('#mGo').onclick=()=>{if(PL.seq&&PL.seq.btn===$('#mGo'))stopAll();else mStart()};
+$('#mRange').oninput=e=>mSet(+e.target.value);$('#mMinus').onclick=()=>mSet(M.bpm-5);$('#mPlus').onclick=()=>mSet(M.bpm+5);
+$('#mSig').onchange=e=>{M.sig=+e.target.value;mBeats();if(PL.seq&&PL.seq.btn===$('#mGo'))mStart()};$('#mSub').onchange=e=>{M.sub=+e.target.value;if(PL.seq&&PL.seq.btn===$('#mGo'))mStart()};
+$('#mTap').onclick=()=>{const t=performance.now();M.taps=M.taps.filter(x=>t-x<2500);M.taps.push(t);if(M.taps.length>1){const d=(M.taps[M.taps.length-1]-M.taps[0])/(M.taps.length-1);mSet(60000/d)}};
+
+/* ---------- grif ---------- */
+const G={r:0,sc:'maj',lab:'n',fr:12,ns:4,win:null,bpm:100};
+$('#gSc').innerHTML=`<optgroup label="Game">${SCALES.map(s=>`<option value="${s.id}">${s.n[0].toUpperCase()+s.n.slice(1)}</option>`).join('')}</optgroup><optgroup label="Arpegii">${ARPS.map(s=>`<option value="${s.id}">${s.n[0].toUpperCase()+s.n.slice(1)}</option>`).join('')}</optgroup>`;
+$('#gWin').innerHTML='<option value="">Tot grif-ul</option>'+Array.from({length:13},(_,i)=>`<option value="${i}">Frete ${i}–${i+4}</option>`).join('');
+const gFbRedraw=mountFB($('#gFb'),()=>({frets:G.ns===5?12:G.fr,ns:G.ns,lo:G.win,marks:scaleMarks(G.r,G.sc,G.lab,G.ns,G.ns===5?12:G.fr,G.win)}),(s,f)=>{const t=G.ns===5?T5:T4;pluck(t[s]+f);fbOn($('#gFb'),s+'-'+f)});
+function gSeq(){const sc=scById(G.sc);const ivs=sc.iv.split(' ');const sp=bestSpell(G.r,ivs);
+ let root;if(G.win!=null){const c=[];T4.slice(0,2).forEach(o=>{for(let f=G.win;f<=G.win+4;f++)if((o+f)%12===G.r)c.push(o+f)});root=c.length?Math.min(...c):28+((G.r-4+12)%12)}else root=28+((G.r-4+12)%12);
+ const up=sp.notes.map(x=>({sp:x,m:root+x.semi}));up.push({sp:sp.root,m:root+12});const all=[...up,...up.slice(0,-1).reverse()];
+ return all.map((x,i)=>({sp:x.sp,m:x.m,d:i===all.length-1?8:4,i,role:i===0||pcOf(x.sp)===G.r?'R':''}))}
+R.grif=()=>{$('#gSc').value=G.sc;$('#gLab').value=G.lab;$('#gWin').value=G.win==null?'':G.win;$('#gFr').value=G.ns===5?'5':String(G.fr);$('#gBpm').value=G.bpm;
+ const sc=scById(G.sc),ivs=sc.iv.split(' '),sp=bestSpell(G.r,ivs);
+ $('#gTitle').textContent=`${nm(sp.root)}: ${sc.n}`;
+ $('#gRoots').innerHTML=Array.from({length:12},(_,pc)=>`<button class="chip" type="button" data-pc="${pc}" aria-pressed="${pc===G.r}">${nm(spPc(pc,[1,3,8,10].includes(pc)))}</button>`).join('');
+ gFbRedraw();
+ const semis=[...sp.notes.map(x=>x.semi),12];const steps=semis.slice(1).map((v,i)=>{const d=v-semis[i];return d===1?'S':d===2?'T':d===3?'T+S':d+' st'}).join(' · ');
+ $('#gInfo').innerHTML=`<dt>Formula</dt><dd>${ivs.map(x=>`<span class="tag ${x==='1'?'r':/^5$/.test(x)?'t':/^b?3$/.test(x)?'b':''}">${ivLab(x)}</span>`).join('')}</dd><dt>Note</dt><dd>${sp.notes.map(x=>`<b>${nm(x)}</b>`).join(' · ')}</dd><dt>Pași</dt><dd>${steps}</dd><dt>Când o folosești</dt><dd>${sc.u}</dd>`;
+ if(sp.notes.length===7){const sm=sp.notes.map(x=>x.semi);const chs=sp.notes.map((x,i)=>{const at=k=>sm[(i+k)%7]+((i+k)>=7?12:0);const t=at(2)-sm[i],f=at(4)-sm[i],sv=at(6)-sm[i];const q3=quality(t,f,-1),q7=quality(t,f,sv);let rn=ROM[i];if(t===3)rn=rn.toLowerCase();if(f===6)rn+='°';if(f===8)rn+='+';return{x,i,rn,q7,q3}});
+  $('#gChords').innerHTML=`<h3>Acordurile acestei game</h3><p class="lbl">Atinge un acord ca să-i auzi arpegiul.</p><div class="row">${chs.map(c=>`<button class="chip" type="button" data-ch="${c.i}"><b>${c.rn}</b> ${nm(c.x)}${CHS[c.q7]??c.q7}</button>`).join('')}</div>`;
+  $('#gChords').onclick=e=>{const b=e.target.closest('[data-ch]');if(!b)return;const i=+b.dataset.ch;const base=36+((pcOf(sp.notes[i])-0+12)%12);const r=base>47?base-12:base;const at=k=>sm[(i+k)%7]+((i+k)>=7?12:0)-sm[i];playSeq({ev:[0,2,4,6].map((k,j)=>({t:j*2,m:r+at(k),d:2})),len:8,bpm:110})}}
+ else $('#gChords').innerHTML='';
+ const notes=gSeq();mount($('#gScore'),W=>{$('#gScore').innerHTML=score(notes,{W,fing:finger(notes.map(n=>n.m)),time:true})})};
+$('#gRoots').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(b){G.r=+b.dataset.pc;R.grif()}});
+$('#gSc').onchange=e=>{G.sc=e.target.value;R.grif()};$('#gLab').onchange=e=>{G.lab=e.target.value;R.grif()};
+$('#gWin').onchange=e=>{G.win=e.target.value===''?null:+e.target.value;R.grif()};
+$('#gFr').onchange=e=>{const v=+e.target.value;if(v===5){G.ns=5}else{G.ns=4;G.fr=v}if(G.win!=null&&G.win>12)G.win=null;R.grif()};
+$('#gBpm').oninput=e=>{G.bpm=+e.target.value};
+$('#gPlay').onclick=()=>{const notes=gSeq();const tune=G.ns===5?T5:T4;const fp=finger(notes.map(n=>n.m),tune);const fb=$('#gFb'),sc=$('#gScore');
+ toggle($('#gPlay'),{ev:notesEv(notes),len:total(notes),bpm:G.bpm,loop:false,onEv:e=>{fbOn(fb,fp[e.i].s+'-'+fp[e.i].f);hlScore(sc,e.i)},onStop:()=>{fbOn(fb,null);hlScore(sc,null)}},'▶ Cântă gama sus și jos')};
+
+/* ---------- teorie ---------- */
+$('#toc').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)location.hash='lectia-'+b.dataset.l});
+$('#lsel').onchange=e=>{location.hash='lectia-'+e.target.value};
+R.teorie=()=>{const n=S.lesson||1;
+ $('#toc').innerHTML=L.map(x=>`<li><button type="button" data-l="${x.i}" aria-current="${x.i===n}"><span class="k">${x.i}</span><span>${x.s}</span><span class="d">${S.done[x.i]?'✓':''}</span></button></li>`).join('');
+ $('#lsel').innerHTML=L.map(x=>`<option value="${x.i}" ${x.i===n?'selected':''}>${x.i}. ${x.s}${S.done[x.i]?' ✓':''}</option>`).join('');
+ const art=$('#lesson');art.innerHTML=lessonHTML(n);hydrate(art);
+ $('#doneBtn').onclick=()=>{S.done[n]=!S.done[n];save();if(S.done[n]&&n<L.length)location.hash='lectia-'+(n+1);else R.teorie()}};
+
+/* ---------- partituri ---------- */
+const PN=[];
+const pFbR=mountFB($('#pFb'),()=>({frets:15,marks:PN.length?(()=>{const p=PN[PN.length-1];return[{s:p.s,f:p.f,txt:nm(p.sp),c:'r'}]})():[]}),(s,f)=>{const m=T4[s]+f;PN.push({s,f,m,sp:spPc(m%12,S.flat),d:4});if(PN.length>16)PN.shift();pluck(m);pDraw()});
+function pDraw(){pFbR();const last=PN[PN.length-1];$('#pLast').textContent=last?`${pcName(last.m%12)}, octava ${Math.floor(last.m/12)-1}: coarda ${'EADG'[last.s]}, fretul ${last.f}`:'Nicio notă încă. Atinge grif-ul.';
+ const notes=PN.map((p,i)=>({sp:p.sp,m:p.m,d:4,i,lab:nm(p.sp)}));mount($('#pScore'),W=>{$('#pScore').innerHTML=notes.length?score(notes,{W,fing:PN.map(p=>({s:p.s,f:p.f})),maxPer:4}):'<p class="lbl" style="padding:20px 0">Portativul e gol. Fiecare notă atinsă pe grif apare aici ca pătrime.</p>'})}
+$('#pUndo').onclick=()=>{PN.pop();pDraw()};$('#pClr').onclick=()=>{PN.length=0;pDraw()};
+$('#pFlat').onclick=e=>{S.flat=!S.flat;save();e.currentTarget.setAttribute('aria-pressed',S.flat);PN.forEach(p=>p.sp=spPc(p.m%12,S.flat));pDraw()};
+$('#pPlay').onclick=()=>{if(!PN.length)return;const notes=PN.map((p,i)=>({m:p.m,d:4,i}));toggle($('#pPlay'),{ev:notesEv(notes),len:notes.length*4,bpm:100,loop:false,onEv:e=>hlScore($('#pScore'),e.i),onStop:()=>hlScore($('#pScore'),null)},'▶ Cântă tot')};
+const RHY=[['Note întregi','4 timpi fiecare',[16]],['Doimi','2 timpi',[8,8]],['Pătrimi','1 timp',[4,4,4,4]],['Optimi','½ timp',[2,2,2,2,2,2,2,2]],['Șaisprezecimi','¼ timp',Array(16).fill(1)],['Pătrime cu punct + optime','1½ + ½',[6,2,6,2]],['Galop','optime + 2 șaisprezecimi',[2,1,1,2,1,1,2,1,1,2,1,1]]];
+let pInit=false;
+R.partituri=()=>{$('#pFlat').setAttribute('aria-pressed',S.flat);pDraw();
+ const cl=parseNotes('G1 B1 D2 F2 A2 A1 C2 E2 G2');cl.forEach(n=>n.lab=nm(n.sp));mount($('#pClef'),W=>{cl.forEach(n=>n.lab=nm(n.sp));$('#pClef').innerHTML=score(cl,{W,tab:false,time:false,maxPer:3})});
+ if(!pInit){pInit=true;$('#pRh').innerHTML=RHY.map((r,k)=>`<div class="ex"><div class="exh"><span><b>${r[0]}</b> <span class="lbl">${r[1]}</span></span><button class="btn sm" type="button" data-rh="${k}">▶</button></div><div class="sc" data-rs="${k}"></div></div>`).join('');
+  $$('#pRh [data-rs]').forEach(el=>{const r=RHY[+el.dataset.rs];const notes=r[2].map((d,i)=>({sp:{l:1,a:0},m:38,d,i}));mount(el,W=>{el.innerHTML=score(notes,{W,tab:false,maxPer:1})})});
+  $('#pRh').onclick=e=>{const b=e.target.closest('[data-rh]');if(!b)return;const r=RHY[+b.dataset.rh];const el=$(`[data-rs="${b.dataset.rh}"]`);const notes=r[2].map((d,i)=>({m:38,d,i}));toggle(b,{ev:[...notesEv(notes),...clicks(16,.5)],len:16,bpm:72,loop:true,onEv:e=>hlScore(el,e.i),onStop:()=>hlScore(el,null)},'▶')}}};
+
+/* ---------- antrenament ---------- */
+const TM=[{id:'find',t:'Găsește nota',d:'pe grif, cât mai repede'},{id:'name',t:'Ce notă e?',d:'un punct apare pe grif'},{id:'read',t:'Citește portativul',d:'cheia fa'},{id:'int',t:'Intervale după ureche',d:'de la secundă la octavă'},{id:'chord',t:'Major sau minor',d:'recunoaște acordul'}];
+const T={mode:'find',q:null,streak:0,nat:true,str:-1,lvl:0,acc:false,lock:false};
+const st=()=>S.stats[T.mode]=S.stats[T.mode]||{ok:0,n:0,best:0};
+const rnd=n=>Math.floor(Math.random()*n);
+function answer(ok){const s=st();s.n++;if(ok){s.ok++;T.streak++;s.best=Math.max(s.best,T.streak)}else T.streak=0;save()}
+const NATPC=[0,2,4,5,7,9,11];
+function newQ(){T.lock=false;const m=T.mode;
+ if(m==='find'){let pc;do{pc=T.nat?NATPC[rnd(7)]:rnd(12)}while(T.q&&T.q.pc===pc);T.q={pc,sp:spPc(pc,Math.random()<.5),tries:0,marks:[]}}
+ if(m==='name'){let s,f,pc;do{s=T.str>=0?T.str:rnd(4);f=rnd(13);pc=(T4[s]+f)%12}while(T.nat&&!NATPC.includes(pc));T.q={s,f,pc,tries:0}}
+ if(m==='read'){let m2,sp;do{m2=28+rnd(T.lvl?24:20);sp=spPc(m2%12,Math.random()<.5)}while(!T.acc&&sp.a);T.q={m:m2,sp,tries:0}}
+ if(m==='int'){const set=T.lvl?[1,2,3,4,5,6,7,8,9,10,11,12]:[3,4,5,7,12];const n=set[rnd(set.length)];const r=33+rnd(10);T.q={n,r,set,tries:0};setTimeout(()=>playInt(),150)}
+ if(m==='chord'){const set=T.lvl?['','m','dim','7']:['','m'];const q=set[rnd(set.length)];T.q={q,r:40+rnd(10),set,tries:0};setTimeout(()=>playCh(),150)}
+ rT()}
+const playInt=()=>{const q=T.q;playSeq({ev:[{t:0,m:q.r,d:4},{t:4,m:q.r+q.n,d:6}],len:10,bpm:100})};
+const playCh=()=>{const q=T.q;const iv=CH[q.q].map(x=>pIv(x).semi);playSeq({ev:iv.map((s,i)=>({t:i*2,m:q.r+s,d:8-i*2+2})),len:12,bpm:110})};
+const CHN={'':'Major',m:'Minor',dim:'Micșorat','7':'Dominant 7'};
+function rT(){$('#tModes').innerHTML=TM.map(x=>`<button type="button" data-m="${x.id}" aria-pressed="${x.id===T.mode}"><b>${x.t}</b><span>${x.d}</span></button>`).join('');
+ const q=T.q,s=st(),m=T.mode;let h='';
+ const opt=(k,lab,on)=>`<button class="chip" type="button" data-o="${k}" aria-pressed="${on}">${lab}</button>`;
+ if(m==='find')h=`<div class="row">${opt('nat','Doar note naturale',T.nat)}${opt('nat0','Toate cele 12',!T.nat)}</div><div class="q">Găsește ${esc(nm(q.sp))}${q.sp.a?` <span class="lbl" style="font-size:20px">(= ${esc(nm(spPc(q.pc,q.sp.a>0)))})</span>`:''}</div><div class="fbx" id="tFb"></div>`;
+ if(m==='name')h=`<div class="row">${opt('nat','Note naturale',T.nat)}${opt('nat0','Toate',!T.nat)}<span class="lbl">Coarda:</span>${[-1,0,1,2,3].map(k=>opt('s'+k,k<0?'Oricare':'EADG'[k],T.str===k)).join('')}</div><div class="q">Ce notă e la punctul roșu?</div><div class="fbx" id="tFb"></div><div class="ans">${(T.nat?NATPC:[...Array(12).keys()]).map(pc=>`<button class="chip" type="button" data-a="${pc}">${esc(pcName(pc))}</button>`).join('')}</div>`;
+ if(m==='read')h=`<div class="row">${opt('acc0','Fără alterații',!T.acc)}${opt('acc','Cu ♯ și ♭',T.acc)}${opt('lvl0','Frete 0–7',!T.lvl)}${opt('lvl','Până la fretul 12',!!T.lvl)}</div><div class="q">Ce notă e scrisă?</div><div class="sc" id="tSc" style="max-width:420px"></div><div class="ans">${T.acc?[...Array(12).keys()].map(pc=>`<button class="chip" type="button" data-a="${pc}">${esc(pcName(pc))}</button>`).join(''):NATPC.map(pc=>`<button class="chip" type="button" data-a="${pc}">${esc(nm(spPc(pc)))}</button>`).join('')}</div>`;
+ if(m==='int')h=`<div class="row">${opt('lvl0','Ușor: 3m 3M 4 5 8',!T.lvl)}${opt('lvl','Toate intervalele',!!T.lvl)}<button class="btn sm" type="button" id="tRep">▶ Ascultă iar</button></div><div class="q">Ce interval auzi?</div><div class="ans" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${q.set.map(n=>`<button class="chip" type="button" data-a="${n}">${IVN[n]}</button>`).join('')}</div>`;
+ if(m==='chord')h=`<div class="row">${opt('lvl0','Major / minor',!T.lvl)}${opt('lvl','+ micșorat și 7',!!T.lvl)}<button class="btn sm" type="button" id="tRep">▶ Ascultă iar</button></div><div class="q">Ce fel de acord auzi?</div><div class="ans" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${q.set.map(k=>`<button class="chip" type="button" data-a="${k}">${CHN[k]}</button>`).join('')}</div>`;
+ h+=`<div class="fb" id="tFbk" aria-live="polite"></div><div class="score"><span>Corecte: <b>${s.ok}/${s.n}</b></span><span>Serie: <b>${T.streak}</b></span><span>Record: <b>${s.best}</b></span><button class="btn sm" type="button" id="tSkip">Sari peste</button></div>`;
+ $('#tMain').innerHTML=h;
+ if(m==='find')mountFB($('#tFb'),()=>({frets:12,marks:q.marks}),(s2,f)=>tFind(s2,f));
+ if(m==='name')mountFB($('#tFb'),()=>({frets:12,marks:[{s:q.s,f:q.f,txt:'?',c:'r'}],lo:null}),(s2,f)=>pluck(T4[s2]+f));
+ if(m==='read'){const n=[{sp:q.sp,m:q.m,d:16,i:0}];mount($('#tSc'),W=>{$('#tSc').innerHTML=score(n,{W:Math.min(W,420),tab:false,time:false,zoom:1.5,maxPer:1})})}
+ const rp=$('#tRep');if(rp)rp.onclick=()=>m==='int'?playInt():playCh()}
+function fbk(ok,txt){const el=$('#tFbk');el.className='fb '+(ok?'ok':'bad');el.textContent=txt}
+function tFind(s,f){const q=T.q;if(T.lock)return;const pc=(T4[s]+f)%12;pluck(T4[s]+f);
+ if(pc===q.pc){T.lock=true;if(!q.tries)answer(true);const all=[];for(let a=0;a<4;a++)for(let b=0;b<=12;b++)if((T4[a]+b)%12===pc)all.push({s:a,f:b,txt:nm(q.sp),c:a===s&&b===f?'t':'n'});q.marks=all;rT();fbk(true,`Corect. ${nm(q.sp)} mai apare în locurile marcate.`);setTimeout(newQ,1300)}
+ else{if(!q.tries)answer(false);q.tries++;q.marks=[...q.marks.filter(x=>!(x.s===s&&x.f===f)),{s,f,txt:nm(spPc(pc,q.sp.a<0)),c:'x'}];rT();fbk(false,`Acolo e ${pcName(pc)}. Mai încearcă.`)}}
+$('#tModes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){T.mode=b.dataset.m;T.streak=0;T.q=null;newQ()}});
+$('#tMain').addEventListener('click',e=>{const o=e.target.closest('[data-o]');if(o){const k=o.dataset.o;if(k==='nat')T.nat=true;if(k==='nat0')T.nat=false;if(k==='acc')T.acc=true;if(k==='acc0')T.acc=false;if(k==='lvl')T.lvl=1;if(k==='lvl0')T.lvl=0;if(k[0]==='s')T.str=+k.slice(1);newQ();return}
+ if(e.target.closest('#tSkip')){T.streak=0;newQ();return}
+ const a=e.target.closest('[data-a]');if(!a||T.lock)return;const q=T.q,m=T.mode,v=a.dataset.a;let ok,txt;
+ if(m==='name'){ok=+v===q.pc;pluck(T4[q.s]+q.f);txt=ok?`Corect: ${pcName(q.pc)}, coarda ${'EADG'[q.s]}, fretul ${q.f}.`:`Nu. Încearcă din nou.`}
+ if(m==='read'){ok=+v===q.m%12;pluck(q.m);const fp=finger([q.m])[0];txt=ok?`Corect: ${nm(q.sp)}. Pe grif: coarda ${'EADG'[fp.s]}, fretul ${fp.f}.`:`Nu. Numără liniile de la Sol (linia de jos).`}
+ if(m==='int'){ok=+v===q.n;txt=ok?`Corect: ${IVN[q.n]}.`:`Nu e ${IVN[+v]}. Ascultă iar.`}
+ if(m==='chord'){ok=v===q.q;txt=ok?`Corect: ${CHN[q.q]}.`:`Nu e ${CHN[v]}. Ascultă terța.`}
+ if(!q.tries)answer(ok);q.tries++;a.classList.add(ok?'ok':'bad');fbk(ok,txt);
+ if(ok){T.lock=true;$$('#tMain .score b')[0].textContent=`${st().ok}/${st().n}`;setTimeout(newQ,m==='int'||m==='chord'?1100:900)}});
+R.antrenament=()=>{T.q=null;T.streak=0;newQ()};
+
+/* ---------- compune ---------- */
+const PROG={maj:[['Pop: I–V–vi–IV','I V vi IV'],['Rock: I–IV–V–IV','I IV V IV'],['Anii ’50: I–vi–IV–V','I vi IV V'],['Trist: vi–IV–I–V','vi IV I V'],['Jazz: ii7–V7–Imaj7','ii7 V7 Imaj7 Imaj7'],['Blues în 12 măsuri','I7 I7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7']],
+ min:[['Rock: i–VI–III–VII','i VI III VII'],['Metal: i–VI–VII–i','i VI VII i'],['Epic: i–VII–VI–VII','i VII VI VII'],['Clasic: i–iv–V7–i','i iv V7 i'],['Jazz minor: iiø7–V7–i7','iiø7 V7 i7 i7'],['Punk: i–iv–VI–V','i iv VI V']]};
+const C={key:0,mode:'maj',prog:0,style:'rock',bpm:110,seed:7,dr:true,line:null};
+const BPM={rock:110,pop:100,ballad:72,punk:180,metal:150,walk:120};
+$('#cKey').innerHTML=Array.from({length:12},(_,pc)=>`<option value="${pc}">${pcName(pc)}</option>`).join('');
+function fillProg(){$('#cProg').innerHTML=PROG[C.mode].map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('')+'<option value="c">Acordurile mele…</option>';$('#cProg').value=String(C.prog)}
+function keyNotes(){return bestSpell(C.key,C.mode==='maj'?'1 2 3 4 5 6 7'.split(' '):'1 2 b3 4 5 b6 b7'.split(' '))}
+function parseRoman(tk,kn){const m=tk.match(/^(b|#)?(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(°|ø)?(maj7|7)?$/);if(!m)return null;const up=m[2]===m[2].toUpperCase();const d=ROM.indexOf(m[2].toUpperCase());let root={...kn.notes[d]};if(m[1]==='b')root.a--;if(m[1]==='#')root.a++;
+ let q=up?'':'m';if(m[3]==='°')q=m[4]?'dim7':'dim';if(m[3]==='ø')q='m7b5';if(!m[3]&&m[4]==='7')q=up?'7':'m7';if(m[4]==='maj7')q='maj7';return{root,q,rn:tk.replace('b','♭')}}
+function parseChord(tk){const m=tk.match(/^([A-Ga-g])(#|b|♯|♭)?(maj7|M7|m7b5|m7♭5|ø|m7|min|m|dim7|dim|°|aug|\+|7|5)?$/);if(!m)return null;const root={l:LET.indexOf(m[1].toUpperCase()),a:{'#':1,'♯':1,b:-1,'♭':-1}[m[2]]||0};
+ const q={maj7:'maj7',M7:'maj7',m7b5:'m7b5','m7♭5':'m7b5','ø':'m7b5',m7:'m7',min:'m',m:'m',dim7:'dim7',dim:'dim','°':'dim',aug:'aug','+':'aug','7':'7','5':'5'}[m[3]]??'';return{root,q,rn:''}}
+function chordTones(c){return spell(c.root,CH[c.q]).map(x=>({semi:x.semi,iv:x.iv,sp:{l:x.l,a:x.a}}))}
+const roleOf=iv=>iv==='1'?'R':/3/.test(iv)?'3':/5/.test(iv)?'5':'7';
+function nearest(pc,ref,lo,hi){let b=null;for(let m=lo;m<=hi;m++)if(((m%12)+12)%12===pc&&(b===null||Math.abs(m-ref)<Math.abs(b-ref)))b=m;return b}
+function spIn(m,kn,below){const pc=m%12;const k=kn.notes.find(x=>pcOf(x)===pc);return k?{l:k.l,a:k.a}:spPc(pc,!below)}
+function gen(chs,style,seed){let r=seed;const rn=()=>(r=r*16807%2147483647)/2147483647;const pick=a=>a[Math.floor(rn()*a.length)];const kn=keyNotes();const out=[];
+ const appr=(nR,from,hi,lo=28)=>{let o=rn()<.65?(from<=nR?nR-1:nR+1):(rn()<.5?nR-1:nR+1);if(o<lo)o=nR+1;if(o>hi)o=nR-1;if(o===from)o=o===nR-1?nR+1:nR-1;return{m:o,role:'a',sp:spIn(o,kn,o<nR)}};
+ if(style==='walk'){const lo=28,hi=50;let R0=nearest(pcOf(chs[0].root),36,lo,hi);
+  chs.forEach((c,ci)=>{const nx=chs[(ci+1)%chs.length];const ct=chordTones(c);out.push({m:R0,role:'R',sp:c.root,d:4,bar:ci});const pool=[];
+   ct.forEach(t=>[R0+t.semi,R0+t.semi-12,R0+t.semi+12].forEach(m=>{if(m>=lo&&m<=hi&&m!==R0)pool.push({m,role:roleOf(t.iv),sp:t.sp})}));
+   kn.notes.forEach(x=>{const m=nearest(pcOf(x),R0+2,R0-5,R0+9);if(m!=null&&m>=lo&&m<=hi&&m!==R0&&!pool.some(p=>p.m===m))pool.push({m,role:'7',sp:{l:x.l,a:x.a}})});
+   let p=R0;for(let k=0;k<2;k++){const o=pool.filter(x=>x.m!==p&&Math.abs(x.m-p)<=7&&(k===0||x.role!=='7'||rn()<.5));const ch=o.length?pick(o):{m:R0+7,role:'5',sp:ct[2]?ct[2].sp:c.root};out.push({...ch,d:4,bar:ci});p=ch.m}
+   const nR=nearest(pcOf(nx.root),p,lo,hi);out.push({...appr(nR,p,hi),d:4,bar:ci});R0=nR});return out}
+ let prev=null;const roots=chs.map(c=>{const pc=pcOf(c.root);const m=style==='metal'?nearest(pc,28,28,39):nearest(pc,prev==null?33:prev,28,40);prev=m;return m});
+ chs.forEach((c,ci)=>{const R0=roots[ci],nR=roots[(ci+1)%chs.length];const same=pcOf(chs[(ci+1)%chs.length].root)===pcOf(c.root);const ct=chordTones(c);const t3=ct.find(t=>/3/.test(t.iv)),t5=ct.find(t=>/5/.test(t.iv));
+  const tok={R:{m:R0,role:'R',sp:c.root},'8':{m:R0+12,role:'R',sp:c.root}};tok['5']=t5?{m:R0+t5.semi,role:'5',sp:t5.sp}:tok['8'];tok['3']=t3?{m:R0+t3.semi,role:'3',sp:t3.sp}:tok['5'];
+  const A=same?tok['5']:(style==='metal'?{m:nR+1,role:'a',sp:spIn(nR+1,kn,false)}:appr(nR,R0,45));
+  let rh,ns;
+  if(style==='rock'){rh=Array(8).fill(2);ns=['R','R','R','R','R','R',...pick([['R','R'],['5','8'],['8','5'],['R','A'],['5','A'],['8','A']])]}
+  if(style==='punk'){rh=Array(8).fill(2);ns=Array(8).fill('R');if(rn()<.35)ns[7]=pick(['8','A'])}
+  if(style==='pop'){rh=[6,2,4,4];ns=['R','R',...pick([['5','8'],['3','5'],['5','A'],['8','A'],['3','A']])]}
+  if(style==='ballad'){rh=[8,4,4];ns=['R',...pick([['5','8'],['3','5'],['5','A'],['8','A']])]}
+  if(style==='metal'){rh=[2,1,1,2,1,1,2,1,1,2,1,1];ns=[...Array(9).fill('R'),...pick([['R','R','R'],['8','R','R'],['A','A','A'],['R','R','A']])]}
+  rh.forEach((d,k)=>{const o=ns[k]==='A'?A:tok[ns[k]];out.push({...o,d,bar:ci})})});
+ return out}
+const DRUM={rock:{k:[0,8,10],s:[4,12],h:[0,2,4,6,8,10,12,14]},pop:{k:[0,6,8],s:[4,12],h:[0,2,4,6,8,10,12,14]},punk:{k:[0,6,8],s:[4,12],h:[0,2,4,6,8,10,12,14]},metal:{k:[0,2,3,4,6,7,8,10,11,12,14,15],s:[4,12],h:[0,4,8,12]},walk:{k:[0],s:[4,12],h:[0,4,8,12],sv:.3,kv:.35},ballad:{k:[0,10],s:[8],h:[0,2,4,6,8,10,12,14],hv:.6}};
+const RNAME={R:'R',3:'3',5:'5',7:'7',a:'→'};
+const RTAG={R:'r',3:'b',5:'t',7:'',a:'a'};
+R.compune=()=>{$('#cKey').value=C.key;$('#cMode').value=C.mode;fillProg();$('#cStyle').value=C.style;$('#cBpm').value=C.bpm;$('#cBpmV').textContent=C.bpm;$('#cDr').checked=C.dr;$('#cCustW').hidden=C.prog!=='c';cGen()};
+function cGen(){const was=PL.seq&&PL.seq.btn===$('#cPlay');stopAll();$('#cErr').textContent='';const kn=keyNotes();let chs;
+ if(C.prog==='c'){const tks=$('#cCust').value.trim().split(/[\s,|]+/).filter(Boolean);chs=tks.map(parseChord);const bad=tks.filter((t,i)=>!chs[i]);if(bad.length||!chs.length){$('#cErr').textContent=bad.length?`Nu recunosc: ${bad.join(', ')}. Exemple valide: C, Am, F#m7, Bb7, Dmaj7, Bm7b5, E5.`:'Scrie cel puțin un acord.';return}if(chs.length>16)chs=chs.slice(0,16)}
+ else chs=PROG[C.mode][C.prog][1].split(' ').map(t=>parseRoman(t,kn));
+ const line=gen(chs,C.style,C.seed);line.forEach((n,i)=>n.i=i);const fing=finger(line.map(n=>n.m));C.line={line,chs,fing};
+ $('#cChips').innerHTML=chs.map((c,i)=>`<span class="tag" style="font-size:15px">${c.rn?`<span class="lbl">${esc(c.rn)}</span> `:''}${esc(chName(c))}</span>`).join('');
+ const ks=keySig(kn.notes);const sc=$('#cScore');mount(sc,W=>{sc.innerHTML=score(line,{W,fing,ks,chords:chs.map((c,i)=>({t:i*16,txt:chName(c)}))})});
+ const uniq={};line.forEach((n,i)=>{const k=fing[i].s+'-'+fing[i].f;if(!uniq[k])uniq[k]={s:fing[i].s,f:fing[i].f,txt:nm(n.sp),c:{R:'r','3':'b','5':'t','7':'n',a:'a'}[n.role]}});
+ const mx=Math.max(12,...fing.map(p=>p.f));mountFB($('#cFb'),()=>({frets:mx>12?15:12,marks:Object.values(uniq)}),(s,f)=>pluck(T4[s]+f));
+ $('#cAn').innerHTML=chs.map((c,ci)=>{const ns=line.filter(n=>n.bar===ci);const ap=ns.filter(n=>n.role==='a');const nx=chs[(ci+1)%chs.length];
+  return`<div><b>${ci+1}. ${esc(chName(c))}</b> <span class="lbl">(${chordTones(c).map(t=>nm(t.sp)).join(' ')})</span><br>${ns.map(n=>`<span class="tag ${RTAG[n.role]}">${esc(nm(n.sp))} ${RNAME[n.role]}</span>`).join('')}${ap.length?` <span class="lbl">${esc(nm(ap[0].sp))} e la un semiton de ${esc(nm(nx.root))} și trage urechea spre acordul următor.</span>`:''}</div>`}).join('');
+ if(was)cPlay()}
+function cPlay(){const{line,chs,fing}=C.line;const len=chs.length*16;let ev=[];let t=0;line.forEach(n=>{ev.push({t,m:n.m,d:n.d,i:n.i,v:C.style==='metal'&&n.d<2?.85:1});t+=n.d});
+ if(C.dr){const p=DRUM[C.style];for(let b=0;b<chs.length;b++){p.k.forEach(x=>ev.push({t:b*16+x,dr:'k',v:p.kv||1}));p.s.forEach(x=>ev.push({t:b*16+x,dr:'s',v:p.sv||1}));p.h.forEach(x=>ev.push({t:b*16+x,dr:'h',v:p.hv||1}))}}else ev=ev.concat(clicks(len,.4));
+ const sc=$('#cScore'),fb=$('#cFb');const btn=$('#cPlay');const seq={ev,len,bpm:C.bpm,loop:true,btn,onEv:e=>{hlScore(sc,e.i);fbOn(fb,fing[e.i].s+'-'+fing[e.i].f)},onStop:()=>{btn.textContent='▶ Cântă în buclă';hlScore(sc,null);fbOn(fb,null)}};playSeq(seq);btn.textContent='■ Stop'}
+$('#cPlay').onclick=()=>{if(PL.seq&&PL.seq.btn===$('#cPlay'))stopAll();else if(C.line)cPlay()};
+$('#cNew').onclick=()=>{C.seed=(C.seed*48271+11)%2147483647||7;cGen()};
+$('#cKey').onchange=e=>{C.key=+e.target.value;cGen()};
+$('#cMode').onchange=e=>{C.mode=e.target.value;if(C.prog!=='c')C.prog=0;fillProg();cGen()};
+$('#cProg').onchange=e=>{C.prog=e.target.value==='c'?'c':+e.target.value;$('#cCustW').hidden=C.prog!=='c';cGen()};
+$('#cCust').oninput=()=>{clearTimeout(C.tm);C.tm=setTimeout(cGen,400)};
+$('#cStyle').onchange=e=>{C.style=e.target.value;C.bpm=BPM[C.style];$('#cBpm').value=C.bpm;$('#cBpmV').textContent=C.bpm;cGen()};
+$('#cBpm').oninput=e=>{C.bpm=+e.target.value;$('#cBpmV').textContent=C.bpm;if(PL.seq&&PL.seq.btn===$('#cPlay'))PL.seq.bpm=C.bpm};
+$('#cBpm').onchange=()=>{if(PL.seq&&PL.seq.btn===$('#cPlay'))cPlay()};
+$('#cDr').onchange=e=>{C.dr=e.target.checked;if(PL.seq&&PL.seq.btn===$('#cPlay'))cPlay()};
+
+/* ---------- settings ---------- */
+const syncSets=()=>{$('#setSolf').textContent=S.solf?'Do Re Mi':'C D E';$('#setSolf').setAttribute('aria-pressed',S.solf);$('#setUp').setAttribute('aria-pressed',S.up)};
+$('#setSolf').onclick=()=>{S.solf=!S.solf;save();syncSets();$('#cKey').innerHTML=Array.from({length:12},(_,pc)=>`<option value="${pc}">${pcName(pc)}</option>`).join('');R[cur]();rerender()};
+$('#setUp').onclick=()=>{S.up=!S.up;save();syncSets();pluck(33)};
+syncSets();route();
+}
+</script>
+</body>
+</html>

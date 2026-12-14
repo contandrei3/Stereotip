@@ -17,7 +17,7 @@ const clip = (t = '', n = 70) => (t.length > n ? t.slice(0, n - 1) + '…' : t)
 function useActivity() {
   const { memberId } = useAuth()
   const c = (n) => useCollection(n).rows // eslint-disable-line react-hooks/rules-of-hooks
-  const events = c('events'), polls = c('polls'), tasks = c('tasks'), reminders = c('reminders')
+  const events = c('events'), polls = c('polls'), tasks = c('tasks'), reminders = c('reminders'), tabs = c('tabs'), lyrics = c('lyrics'), spaces = c('spaces')
   const posts = c('posts'), comments = c('comments'), observations = c('observations'), absences = c('absences'), songs = c('songs'), setlists = c('setlists')
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t) }, [])
@@ -70,9 +70,12 @@ function useActivity() {
     }))
     songs.filter(fresh).forEach((s) => push(s, { key: 'so' + s.id, icon: 'music', to: '/songs', text: <>added a song: <b>{s.title}</b></> }))
     setlists.filter(fresh).forEach((s) => push(s, { key: 'sl' + s.id, icon: 'list', to: '/songs', text: <>made a setlist: <b>{s.name}</b></> }))
+    tabs.filter(fresh).forEach((t) => push(t, { key: 'tb' + t.id, icon: 'pen', to: `/write/tab/${t.id}`, text: <>wrote a new tab: <b>{t.title}</b></> }))
+    lyrics.filter(fresh).forEach((l) => push(l, { key: 'ly' + l.id, icon: 'journal', to: `/write/lyrics/${l.id}`, text: <>started new lyrics: <b>{l.title}</b></> }))
+    spaces.filter(fresh).forEach((sp) => push(sp, { key: 'sp' + sp.id, icon: 'graph', to: `/spaces/${sp.id}`, text: <>created a space: <b>{sp.name}</b></> }))
 
     return out.sort((a, b) => b.at - a.at).slice(0, 60)
-  }, [events, polls, tasks, reminders, posts, comments, observations, absences, songs, setlists, memberId, now])
+  }, [events, polls, tasks, reminders, posts, comments, observations, absences, songs, setlists, tabs, lyrics, spaces, memberId, now])
 }
 
 function useSeen() {

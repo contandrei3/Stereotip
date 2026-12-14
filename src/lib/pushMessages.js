@@ -50,6 +50,12 @@ export function messageForCreate(col, id, d, ctx) {
       return { to: others(by), url: '#/songs', tag: `setlist-${id}`, title: `${who} made a setlist`,
         body: `${d.name}${ev ? ` for ${ev.title || ev.type} on ${fmtDate(ev.date)}` : ''} · ${(d.songIds || []).length} songs` }
     }
+    case 'tabs':
+      return { to: others(by), url: `#/write/tab/${id}`, tag: `tab-${id}`, title: `${who} wrote a new tab`, body: d.title || 'Untitled' }
+    case 'lyrics':
+      return { to: others(by), url: `#/write/lyrics/${id}`, tag: `lyrics-${id}`, title: `${who} started new lyrics`, body: d.title || 'Untitled' }
+    case 'spaces':
+      return { to: others(by), url: `#/spaces/${id}`, tag: `space-${id}`, title: `${who} created a space`, body: d.name || 'New space' }
     default:
       return null
   }

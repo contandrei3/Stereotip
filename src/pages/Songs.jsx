@@ -16,7 +16,7 @@ import { SONG_KEYS, SONG_STATUS, SONG_STATUS_OPTIONS, memberName } from '../conf
 import { fmtDuration, parseDuration, fmtDate, today, byDate } from '../lib/dates'
 import { eventTitle, TYPE_LABEL } from '../components/events'
 import SetlistWizard from './SetlistWizard'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 
 const STATUS = SONG_STATUS, STATUS_OPTIONS = SONG_STATUS_OPTIONS
 const STATUS_RANK = { ready: 0, progress: 1, future: 2 }
@@ -111,6 +111,22 @@ function SongItem({ s, open, onToggle, onEdit }) {
         </div>
       )}
     </article>
+  )
+}
+
+function SongWritings({ songId }) {
+  const { rows: tabs } = useCollection('tabs')
+  const { rows: lyrics } = useCollection('lyrics')
+  const mine = [...tabs.filter((t) => t.songId === songId).map((t) => ({ ...t, kind: 'tab' })), ...lyrics.filter((l) => l.songId === songId).map((l) => ({ ...l, kind: 'lyrics' }))]
+  if (!mine.length) return null
+  return (
+    <div className="links">
+      {mine.map((x) => (
+        <Link key={x.id} to={`/write/${x.kind}/${x.id}`} className="link-chip">
+          <Icon name={x.kind === 'tab' ? 'pen' : 'journal'} size={14} /> {x.kind === 'tab' ? 'Tab' : 'Lyrics'}: {x.title || 'Untitled'}
+        </Link>
+      ))}
+    </div>
   )
 }
 

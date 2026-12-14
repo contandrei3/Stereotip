@@ -13,12 +13,19 @@ import Journal from './pages/Journal'
 import Polls from './pages/Polls'
 import { NotificationBell } from './components/Notifications'
 import Stage from './pages/Stage'
+import Write from './pages/Write'
+import TabEditor from './pages/TabEditor'
+import LyricsEditor from './pages/LyricsEditor'
+import Spaces from './pages/Spaces'
+import SpaceCanvas from './pages/SpaceCanvas'
 
 const NAV = [
   { to: '/', label: 'Home', icon: 'home', end: true },
   { to: '/calendar', label: 'Calendar', icon: 'calendar' },
   { to: '/songs', label: 'Songs', icon: 'music' },
   { to: '/polls', label: 'Polls', icon: 'poll' },
+  { to: '/write', label: 'Write', icon: 'pen' },
+  { to: '/spaces', label: 'Spaces', icon: 'graph' },
   { to: '/tasks', label: 'Tasks', icon: 'tasks' },
   { to: '/reminders', label: 'Reminders', icon: 'bell' },
   { to: '/journal', label: 'Journal', icon: 'journal' },
@@ -40,7 +47,7 @@ function Shell() {
   const { me, switchMember, demo } = useAuth()
   const [moreOpen, setMoreOpen] = useState(false)
   const loc = useLocation()
-  const inMore = !MOBILE_MAIN.includes(loc.pathname)
+  const inMore = !MOBILE_MAIN.some((p) => (p === '/' ? loc.pathname === '/' : loc.pathname.startsWith(p)))
 
   return (
     <div className="shell">
@@ -60,7 +67,7 @@ function Shell() {
         </div>
       </header>
 
-      <main className="content">
+      <main className={`content ${loc.pathname.startsWith('/spaces/') ? 'canvas-mode' : ''}`}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/calendar" element={<Calendar />} />
@@ -69,6 +76,11 @@ function Shell() {
           <Route path="/reminders" element={<Reminders />} />
           <Route path="/journal" element={<Journal />} />
           <Route path="/polls" element={<Polls />} />
+          <Route path="/write" element={<Write />} />
+          <Route path="/write/tab/:id" element={<TabEditor />} />
+          <Route path="/write/lyrics/:id" element={<LyricsEditor />} />
+          <Route path="/spaces" element={<Spaces />} />
+          <Route path="/spaces/:id" element={<SpaceCanvas />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>

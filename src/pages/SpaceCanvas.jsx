@@ -175,7 +175,8 @@ export default function SpaceCanvas() {
 
   const onPointerDown = (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
-    if (e.target.closest('[data-edge]')) return
+    // buttons, links and fields on top of the canvas handle their own clicks (no pan / capture)
+    if (e.target.closest('[data-edge], button, a, input, textarea, select')) return
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     try { wrap.current.setPointerCapture(e.pointerId) } catch { /* ignore */ }
     if (pointers.current.size === 2) {

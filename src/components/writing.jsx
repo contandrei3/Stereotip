@@ -56,3 +56,21 @@ export function LyricsView({ lyrics, sectionId, maxLines = Infinity, headings = 
 }
 
 export const instrumentLabel = (id) => INSTRUMENTS[id]?.label || 'Tab'
+
+/** Small drawn note symbol for a length like "4", "8.", "16t" (no font needed). */
+export function NoteIcon({ base, dotted, triplet, size = 20, rest = false }) {
+  const hollow = base === '1' || base === '2'
+  const flags = { 8: 1, 16: 2, 32: 3 }[base] || 0
+  return (
+    <svg className={`note-icon ${rest ? 'rest' : ''}`} width={size * 0.8} height={size} viewBox="0 0 16 24" aria-hidden="true">
+      <ellipse cx="6" cy="19" rx="4.4" ry="3.2" transform="rotate(-20 6 19)"
+        fill={hollow ? 'none' : 'currentColor'} stroke="currentColor" strokeWidth={hollow ? 1.6 : 0} />
+      {base !== '1' && <line x1="10.1" y1="18.2" x2="10.1" y2="3" stroke="currentColor" strokeWidth="1.5" />}
+      {Array.from({ length: flags }, (_, i) => (
+        <path key={i} d={`M10.1 ${3 + i * 4} c 2.6 1.6 4.6 3.4 3.2 7.4`} fill="none" stroke="currentColor" strokeWidth="1.5" />
+      ))}
+      {dotted && <circle cx="14.2" cy="19.5" r="1.5" fill="currentColor" />}
+      {triplet && <text x="0" y="7" fontSize="8" fontWeight="700" fill="currentColor">3</text>}
+    </svg>
+  )
+}

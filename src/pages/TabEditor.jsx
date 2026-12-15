@@ -4,11 +4,12 @@ import { useDocEditor, SaveStatus } from '../data/useDocEditor'
 import { useCollection } from '../data/hooks'
 import { removeItem } from '../data/store'
 import { Loading, Modal, Field, Segmented, Empty, confirmDelete } from '../components/ui'
-import { TabPreview } from '../components/writing'
+import { TabPreview, NoteIcon } from '../components/writing'
 import Icon from '../components/Icon'
 import {
   INSTRUMENTS, TUNINGS, KEYS, SECTION_NAMES, BAR, isBar, cellsOf, joinCells, emptyCol, newSection,
   renderTab, importAscii, resizeRows, rid, guessInstrument,
+  DURS, parseDur, makeDur, durOf, buildCol, measuresOf, fmtBeats, TIME_SIGS,
 } from '../lib/tab'
 
 export default function TabEditor() {
@@ -18,6 +19,8 @@ export default function TabEditor() {
   const { rows: songs } = useCollection('songs')
   const [cur, setCur] = useState({ s: 0, c: 0, r: 0 })
   const [mode, setMode] = useState('edit')
+  // note length applied to new notes ("" = don't set lengths automatically)
+  const [len, setLen] = useState('')
   const [details, setDetails] = useState(false)
   const [importing, setImporting] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -47,10 +50,33 @@ export default function TabEditor() {
       const cols = [...s.cols]
       const cells = cellsOf(cols[cur.c], n)
       cells[cur.r] = val
-      cols[cur.c] = joinCells(cells)
+      let d = durOf(cols[cur.c])
+      if (!d && len && val) d = len // new note takes the chosen length
+      cols[cur.c] = buildCol(cells, d)
       return { ...s, cols }
     })
   }
+  const setColDur = (d) => {
+    if (!sec || col === undefined || onBar) return
+    updateSec(cur.s, (s) => {
+      const cols = [...s.cols]
+      cols[cur.c] = buildCol(cellsOf(cols[cur.c], n), d)
+      return { ...s, cols }
+    })
+  }
+  const curDur = parseDur(durOf(col)) || parseDur(len)
+  const pickLength = (base) => {
+    const d = makeDur({ base, dotted: curDur?.dotted, triplet: curDur?.triplet })
+    setLen(d); setColDur(d)
+  }
+  const toggleMod = (key) => {
+    const p = curDur || { base: '4' }
+    const d = makeDur({ ...p, [key]: !p[key] })
+    setLen(d); setColDur(d)
+  }
+  const clearLength = () => { setLen(''); setColDur('') }
+  const bars = sec ? measuresOf(sec, doc.timeSig) : []
+  const curBar = bars.findIndex((m) => cur.c >= m.from && cur.c <= m.to)
 
   const go = (dc, dr = 0) => {
     if (!sec) return
@@ -121,7 +147,7 @@ export default function TabEditor() {
     const map = {
       ArrowRight: () => go(1), ArrowLeft: () => go(-1), ArrowUp: () => go(0, -1), ArrowDown: () => go(0, 1),
       ' ': () => go(1), Tab: () => go(e.shiftKey ? -1 : 1), Backspace: back, Delete: () => setCell(''), '|': insertBar,
-      Enter: () => go(0, 1), '-': () => setCell(''),
+      Enter: () => go(0, 1), '-': () => setCell(''), '.': () => toggleMod('dotted'),
     }
     if (map[k]) { e.preventDefault(); map[k]() }
   }
@@ -156,7 +182,7 @@ export default function TabEditor() {
       <input className="title-input" value={doc.title || ''} onChange={(e) => change({ title: e.target.value }, { undoable: false })} placeholder="Tab title" aria-label="Title" />
       <button className="meta-line" onClick={() => setDetails(!details)}>
         <span className="cat-pill">{INSTRUMENTS[doc.instrument]?.label}</span>
-        <span className="muted small">{kind === 'drum' ? 'Drum kit' : `Tuning: ${presetName === 'Custom' ? tuningText : presetName}`}</span>
+        <span className="muted small">{kind === 'drum' ? 'Drum kit' : `Tuning: ${presetName === 'Custom' ? tuningText : presetName}`} · {doc.timeSig || '4/4'}</span>
         {song && <span className="muted small line"><Icon name="music" size={13} /> {song.title}</span>}
         <span className="muted small grow-right">{details ? 'Hide details' : 'Details'} <Icon name={details ? 'chevL' : 'chevR'} size={12} /></span>
       </button>
@@ -177,6 +203,11 @@ export default function TabEditor() {
               </Field>
             )}
           </div>
+          <Field label="Time signature" hint="Used to check that each bar adds up">
+            <select value={doc.timeSig || '4/4'} onChange={(e) => change({ timeSig: e.target.value })}>
+              {TIME_SIGS.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </Field>
           <Field label={kind === 'drum' ? 'Rows (bottom → top)' : 'Strings (low → high)'} hint={`${n} names separated by spaces`}>
             <input defaultValue={tuningText} key={tuningText} onBlur={(e) => {
               const parts = e.target.value.trim().split(/\s+/).filter(Boolean)
@@ -222,13 +253,18 @@ export default function TabEditor() {
                   </span>
                 </div>
                 <div className={`tab-grid ${kind}`}>
-                  <div className="tab-labels">{doc.tuning.map((t, ri) => <span key={ri}>{t}</span>)}</div>
+                  <div className="tab-labels"><span className="dur-label" title="Note lengths"><NoteIcon base="4" size={14} /></span>{doc.tuning.map((t, ri) => <span key={ri}>{t}</span>)}</div>
                   <div className="tab-cols">
-                    {s.cols.map((c, ci) => (isBar(c) ? (
-                      <button key={ci} className={`tab-bar ${si === cur.s && ci === cur.c ? 'sel' : ''}`} style={{ height: `${n * 28}px` }}
+                    {(() => { const ms = measuresOf(s, doc.timeSig); return s.cols.map((c, ci) => { const bar = ms.find((m) => ci >= m.from && ci <= m.to); const d = parseDur(durOf(c)); return (isBar(c) ? (
+                      <button key={ci} className={`tab-bar ${si === cur.s && ci === cur.c ? 'sel' : ''}`} style={{ height: `${(n + 1) * 28}px` }}
                         onClick={() => setCur({ s: si, c: ci, r: cur.r })} aria-label="Bar line" />
                     ) : (
                       <div key={ci} className={`tab-col ${si === cur.s && ci === cur.c ? 'cur' : ''}`}>
+                        <button className={`tab-dur bar-${bar?.status || 'none'}`} onClick={() => setCur({ s: si, c: ci, r: cur.r })}
+                          aria-label={d ? `${DURS.find((x) => x.v === d.base).label}${d.dotted ? ', dotted' : ''}${d.triplet ? ', triplet' : ''}` : 'No length'}
+                          title={bar && bar.status !== 'none' ? `Bar: ${fmtBeats(bar.beats)} of ${fmtBeats(bar.target)} beats` : undefined}>
+                          {d && <NoteIcon {...d} size={18} rest={cellsOf(c, n).every((v) => !v)} />}
+                        </button>
                         {cellsOf(c, n).map((v, ri) => (
                           <button key={ri} className={`tab-cell ${v ? 'has' : ''} ${si === cur.s && ci === cur.c && ri === cur.r ? 'sel' : ''}`}
                             onClick={() => setCur({ s: si, c: ci, r: ri })} aria-label={`${doc.tuning[ri]} position ${ci + 1}${v ? `: ${v}` : ''}`}>
@@ -236,8 +272,8 @@ export default function TabEditor() {
                           </button>
                         ))}
                       </div>
-                    )))}
-                    <button className="tab-more" onClick={() => { updateSec(si, (x) => ({ ...x, cols: [...x.cols, BAR, ...Array(8).fill(emptyCol(n))] })) }} title="Add a bar" style={{ height: `${n * 28}px` }}>+</button>
+                    )) }) })()}
+                    <button className="tab-more" onClick={() => { updateSec(si, (x) => ({ ...x, cols: [...x.cols, BAR, ...Array(8).fill(emptyCol(n))] })) }} title="Add a bar" style={{ height: `${(n + 1) * 28}px` }}>+</button>
                   </div>
                 </div>
               </section>
@@ -250,6 +286,24 @@ export default function TabEditor() {
           </div>
 
           <div className="keypad" aria-label="Keypad">
+            <div className="kp-status">
+              {curBar >= 0 && bars[curBar].status !== 'none'
+                ? <span className={`bar-${bars[curBar].status}`}>Bar {curBar + 1}: {fmtBeats(bars[curBar].beats)} / {fmtBeats(bars[curBar].target)} beats
+                  {bars[curBar].status === 'ok' ? ' ✓' : bars[curBar].status === 'over' ? ' – too long' : bars[curBar].status === 'under' ? ' – too short' : ''}</span>
+                : <span className="muted">{len ? 'New notes get the selected length' : 'Pick a note length (optional), then type notes'}</span>}
+            </div>
+            <div className="kp-row lengths" role="group" aria-label="Note length">
+              {DURS.map((d) => (
+                <button key={d.v} type="button" title={d.label} aria-label={d.label} aria-pressed={curDur?.base === d.v}
+                  className={`kp len ${curDur?.base === d.v ? (durOf(col) ? 'on' : 'auto') : ''}`}
+                  onMouseDown={(e) => e.preventDefault()} onClick={() => pickLength(d.v)}>
+                  <NoteIcon base={d.v} size={20} />
+                </button>
+              ))}
+              <button type="button" title="Dotted (+½ length)" aria-label="Dotted" aria-pressed={Boolean(curDur?.dotted)} className={`kp len ${curDur?.dotted ? 'on' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={() => toggleMod('dotted')}>•</button>
+              <button type="button" title="Triplet" aria-label="Triplet" aria-pressed={Boolean(curDur?.triplet)} className={`kp len small ${curDur?.triplet ? 'on' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={() => toggleMod('triplet')}>3</button>
+              <button type="button" title="No length" aria-label="Remove length" className="kp len small" onMouseDown={(e) => e.preventDefault()} onClick={clearLength}>✕</button>
+            </div>
             <div className="kp-row">
               {(kind === 'drum' ? KEYS.drum.values : KEYS.fret.values).map((v) => key(v, () => type(v), 'val'))}
             </div>

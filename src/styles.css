@@ -827,3 +827,26 @@ textarea.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size
 .lyr-card-head .sec-name { flex: 1 1 110px; min-width: 0; }
 .sec-tools { display: inline-flex; align-items: center; margin-left: auto; white-space: nowrap; }
 .sp-edge-label { z-index: 3; }
+
+/* ── Note lengths ── */
+.note-icon { display: block; color: var(--text); }
+.note-icon.rest { opacity: .45; }
+.tab-labels .dur-label { display: grid; place-items: center end; height: 28px; color: var(--faint); }
+.tab-labels .dur-label .note-icon { color: var(--faint); }
+.tab-dur { height: 28px; min-width: 26px; border: 0; background: none; display: grid; place-items: center; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; padding: 0; }
+.tab-dur.bar-ok { border-bottom-color: var(--yes); }
+.tab-dur.bar-over, .tab-dur.bar-under { border-bottom-color: var(--warn); }
+.tab-col.cur .tab-dur { background: rgba(255,255,255,.04); }
+.kp-status { font-size: 12.5px; padding: 2px 4px 0; min-height: 18px; }
+.kp-status .bar-ok { color: var(--yes); font-weight: 600; }
+.kp-status .bar-over, .kp-status .bar-under { color: var(--warn); font-weight: 600; }
+.kp-status .bar-partial { color: var(--muted); }
+.kp.len { color: var(--text); font-size: 18px; }
+.kp.len.small { font-size: 14px; }
+.kp.len.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.kp.len.on .note-icon { color: var(--accent-ink); }
+.kp.len.auto { border-color: var(--accent); border-style: dashed; }
+/* keep the selected position visible above the sticky keypad */
+.tab-cell, .tab-dur { scroll-margin-top: 90px; scroll-margin-bottom: calc(var(--tabbar-h) + 300px); }
+@media (min-width: 900px) { .tab-cell, .tab-dur { scroll-margin-bottom: 280px; } }
+@media (max-width: 899px) { .kp { min-height: 36px; } .keypad { gap: 4px; padding: 5px; } }

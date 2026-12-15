@@ -869,3 +869,5 @@ textarea.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size
 .space-card-head { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
 .space-card-head .icon-btn { color: var(--faint); }
 .space-card-head .icon-btn:hover { color: var(--no); }
+.snode-note.is-blank { color: var(--faint); font-style: italic; }
+.space-toolbar .btn.small:not(.primary) { background: var(--surface); }

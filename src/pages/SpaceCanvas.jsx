@@ -257,7 +257,9 @@ export default function SpaceCanvas() {
     const r = wrap.current.getBoundingClientRect()
     const c = toWorld(r.left + r.width / 2, r.top + r.height / 2)
     const spot = freeSpot(nodes, sizes, Math.round(c.x - NODE_W / 2), Math.round(c.y - 70))
-    save({ [`nodes.${rid()}`]: { role: '', notes: '', text: '', refId: null, sectionId: null, ...data, ...spot, by: memberId, createdAt: Date.now() } })
+    const nid = rid()
+    save({ [`nodes.${nid}`]: { role: '', notes: '', text: '', refId: null, sectionId: null, ...data, ...spot, by: memberId, createdAt: Date.now() } })
+    return nid
   }
   const removeNode = (nid) => {
     const patch = { [`nodes.${nid}`]: null }
@@ -303,7 +305,7 @@ export default function SpaceCanvas() {
                 {n.kind === 'tab' && info.doc && !info.missing && <TabPreview tab={info.doc} sectionId={n.sectionId || info.doc.sections?.[0]?.id} maxWidth={30} headings={false} className="snode-tab" />}
                 {n.kind === 'lyrics' && info.doc && !info.missing && <p className="snode-lyrics">{lyricPreview(info.doc, n.sectionId) || '…'}</p>}
                 {n.kind === 'song' && info.doc && <p className="snode-sub">{SONG_STATUS[info.doc.status]}</p>}
-                {n.kind === 'note' && <p className="snode-note">{n.text || 'Empty note'}</p>}
+                {n.kind === 'note' && <p className={`snode-note ${n.text ? '' : 'is-blank'}`}>{n.text || 'Empty note – tap to write'}</p>}
                 {n.notes && <p className="snode-notes"><Icon name="comment" size={12} /> {clip(n.notes, 90)}</p>}
                 <span className="snode-handle" data-handle title="Drag to another card to connect" />
               </div>
@@ -332,6 +334,7 @@ export default function SpaceCanvas() {
         <button className="icon-btn" onClick={() => navigate('/spaces')} aria-label="Back to Spaces"><Icon name="chevL" /></button>
         <button className="space-name" onClick={() => setMenu(true)} title="Rename or delete">{space.name}</button>
         <button className="icon-btn" onClick={() => setMenu(true)} aria-label="Space options: rename or delete" title="Rename or delete"><Icon name="more" size={18} /></button>
+        <button className="btn small" onClick={() => setOpenNode(addNode({ kind: 'note', text: '' }))} title="Add an empty note"><Icon name="plus" size={16} /> Note</button>
         <button className="btn primary small" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Add</button>
       </div>
       <div className="space-zoom">
@@ -397,7 +400,7 @@ function NodePanel({ node, info, nodes, edges, refs, onClose, save, onRemove, on
         {node.kind === 'tab' && doc && <TabPreview tab={doc} sectionId={sectionId || undefined} className="panel-preview" />}
         {node.kind === 'lyrics' && doc && <LyricsView lyrics={doc} sectionId={sectionId || undefined} className="panel-preview" />}
         {node.kind === 'song' && doc && <p className="muted small">{SONG_STATUS[doc.status]}{doc.notes ? ` · ${doc.notes}` : ''}</p>}
-        {node.kind === 'note' && <Field label="Note"><textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} /></Field>}
+        {node.kind === 'note' && <Field label="Note"><textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} autoFocus={!node.text} placeholder="Write something, or leave it empty" /></Field>}
         {info.link && <Link className="btn small" to={info.link}><Icon name="pen" size={14} /> Open {node.kind === 'song' ? 'Songs' : 'in editor'}</Link>}
 
         <Field label="Role">
@@ -472,8 +475,8 @@ function AddPicker({ refs, onClose, onAdd }) {
         <Segmented options={[['tab', 'Tabs'], ['lyrics', 'Lyrics'], ['song', 'Songs'], ['note', 'Note']]} value={kind} onChange={setKind} />
         {kind === 'note' ? (
           <>
-            <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="An idea, a question, a structure…" autoFocus />
-            <button className="btn primary block" disabled={!text.trim()} onClick={() => onAdd({ kind: 'note', text: text.trim() })}>Add note</button>
+            <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="An idea, a question, a structure… (or leave it empty and fill it in later)" autoFocus />
+            <button className="btn primary block" onClick={() => onAdd({ kind: 'note', text: text.trim() })}>{text.trim() ? 'Add note' : 'Add empty note'}</button>
           </>
         ) : (
           <>

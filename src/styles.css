@@ -871,3 +871,13 @@ textarea.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size
 .space-card-head .icon-btn:hover { color: var(--no); }
 .snode-note.is-blank { color: var(--faint); font-style: italic; }
 .space-toolbar .btn.small:not(.primary) { background: var(--surface); }
+
+/* ── Structure: section cards & picker ── */
+.snode-title.is-section { font-size: 20px; text-transform: uppercase; letter-spacing: .03em; }
+.snode.k-lyrics .snode-title.is-section { color: var(--warn); }
+.pick-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 6px; }
+.pick-tree .pick-secs { padding: 4px 12px 8px; gap: 8px; }
+.sec-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-3); color: var(--text); font-weight: 600; font-size: 14px; }
+.sec-chip:hover { border-color: var(--accent); }
+.pick-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px; }
+.row-actions.wrap { flex-wrap: wrap; }

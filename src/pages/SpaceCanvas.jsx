@@ -24,12 +24,14 @@ function describe(node, refs) {
   if (node.kind === 'tab') {
     const t = refs.tabs.find((x) => x.id === node.refId)
     const sec = node.sectionId ? t?.sections?.find((s) => s.id === node.sectionId) : null
-    return { doc: t, title: t?.title || 'Deleted tab', sub: t ? `${instrumentLabel(t.instrument)} · ${node.sectionId ? (sec?.name || 'deleted section') : 'whole tab'}` : '', missing: !t || (node.sectionId && !sec), link: t && `/write/tab/${t.id}` }
+    if (node.sectionId) return { doc: t, section: sec, title: sec?.name || 'Deleted section', sub: t ? `${t.title || 'Untitled'} · ${instrumentLabel(t.instrument)}` : 'Deleted tab', missing: !t || !sec, link: t && `/write/tab/${t.id}` }
+    return { doc: t, title: t?.title || 'Deleted tab', sub: t ? `${instrumentLabel(t.instrument)} · whole tab` : '', missing: !t, link: t && `/write/tab/${t.id}` }
   }
   if (node.kind === 'lyrics') {
     const l = refs.lyrics.find((x) => x.id === node.refId)
     const sec = node.sectionId ? l?.sections?.find((s) => s.id === node.sectionId) : null
-    return { doc: l, title: l?.title || 'Deleted lyrics', sub: l ? (node.sectionId ? (sec?.name || 'deleted section') : 'all sections') : '', missing: !l || (node.sectionId && !sec), link: l && `/write/lyrics/${l.id}` }
+    if (node.sectionId) return { doc: l, section: sec, title: sec?.name || 'Deleted section', sub: l ? (l.title || 'Untitled') : 'Deleted lyrics', missing: !l || !sec, link: l && `/write/lyrics/${l.id}` }
+    return { doc: l, title: l?.title || 'Deleted lyrics', sub: l ? `all ${(l.sections || []).length} sections` : '', missing: !l, link: l && `/write/lyrics/${l.id}` }
   }
   if (node.kind === 'song') {
     const s = refs.songs.find((x) => x.id === node.refId)
@@ -37,6 +39,9 @@ function describe(node, refs) {
   }
   return { title: '', sub: '' }
 }
+/** "Verse 2" → "Verse": the part a section plays in the song structure. */
+export const sectionRole = (name = '') => name.replace(/\s*\d+$/, '').trim() || name
+
 function lyricPreview(doc, sectionId, lines = 3) {
   const secs = sectionId ? doc.sections.filter((s) => s.id === sectionId) : doc.sections
   return secs.map((s) => stripChords(s.text)).join('\n').split('\n').filter((l) => l.trim()).slice(0, lines).join('\n')
@@ -134,21 +139,24 @@ export default function SpaceCanvas() {
   })
   useEffect(() => () => ro.current?.disconnect(), [])
 
+  const nodesRef = useRef(nodes); nodesRef.current = nodes
+  const sizesRef = useRef(sizes); sizesRef.current = sizes
   const fit = () => {
     const el = wrap.current
     if (!el) return
+    const nodes = nodesRef.current, sizes = sizesRef.current
     const W = el.clientWidth, H = el.clientHeight
     if (!nodes.length) { setView({ x: W / 2 - NODE_W / 2, y: H / 3, k: 1 }); return }
     const minX = Math.min(...nodes.map((n) => n.x)), minY = Math.min(...nodes.map((n) => n.y))
     const maxX = Math.max(...nodes.map((n) => n.x + (sizes[n.id]?.w || NODE_W))), maxY = Math.max(...nodes.map((n) => n.y + (sizes[n.id]?.h || 140)))
-    const k = clamp(Math.min((W - 48) / (maxX - minX), (H - 140) / (maxY - minY)), 0.3, 1.2)
+    const k = clamp(Math.min((W - 48) / (maxX - minX), (H - 140) / (maxY - minY)), 0.12, 1.2)
     setView({ k, x: (W - (maxX - minX) * k) / 2 - minX * k, y: 70 + (H - 140 - (maxY - minY) * k) / 2 - minY * k })
   }
   useEffect(() => { if (!view && space && wrap.current) fit() }, [space?.id, view]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomAt = (cx, cy, factor) => setView((v) => {
     const r = wrap.current.getBoundingClientRect()
-    const k = clamp(v.k * factor, 0.25, 2.5), px = cx - r.left, py = cy - r.top
+    const k = clamp(v.k * factor, 0.12, 2.5), px = cx - r.left, py = cy - r.top
     return { k, x: px - (px - v.x) * k / v.k, y: py - (py - v.y) * k / v.k }
   })
   const zoomCenter = (f) => { const r = wrap.current.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, f) }
@@ -208,7 +216,7 @@ export default function SpaceCanvas() {
       if (pointers.current.size < 2) return
       const [a, b] = [...pointers.current.values()]
       const r = wrap.current.getBoundingClientRect()
-      const k = clamp(g.view.k * Math.hypot(a.x - b.x, a.y - b.y) / g.d, 0.25, 2.5)
+      const k = clamp(g.view.k * Math.hypot(a.x - b.x, a.y - b.y) / g.d, 0.12, 2.5)
       const wx = (g.mid.x - r.left - g.view.x) / g.view.k, wy = (g.mid.y - r.top - g.view.y) / g.view.k
       const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top
       setView({ k, x: mx - wx * k, y: my - wy * k })
@@ -261,6 +269,49 @@ export default function SpaceCanvas() {
     save({ [`nodes.${nid}`]: { role: '', notes: '', text: '', refId: null, sectionId: null, ...data, ...spot, by: memberId, createdAt: Date.now() } })
     return nid
   }
+  /** Where a new row of cards goes: below everything, or in the middle of the screen. */
+  const rowStart = () => {
+    if (!nodes.length) {
+      const r = wrap.current.getBoundingClientRect(), c = toWorld(r.left + r.width / 2, r.top + r.height / 2)
+      return { x: Math.round(c.x - NODE_W / 2), y: Math.round(c.y - 70) }
+    }
+    return { x: Math.min(...nodes.map((n) => n.x)), y: Math.max(...nodes.map((n) => n.y + (sizes[n.id]?.h || 160))) + 90 }
+  }
+  /** Cards for every section of a tab/lyrics, side by side in song order, optionally linked. */
+  const sectionCards = (kind, doc, start, link) => {
+    const patch = {}, ids = []
+    doc.sections.forEach((sec, i) => {
+      const nid = rid(); ids.push(nid)
+      patch[`nodes.${nid}`] = { kind, refId: doc.id, sectionId: sec.id, role: sectionRole(sec.name), notes: '', text: '', x: start.x + i * (NODE_W + 70), y: start.y, by: memberId, createdAt: Date.now() }
+    })
+    if (link) for (let i = 1; i < ids.length; i++) patch[`edges.${rid()}`] = { from: ids[i - 1], to: ids[i], label: 'leads into', notes: '', by: memberId, createdAt: Date.now() }
+    return { patch, ids }
+  }
+  const addAllSections = (kind, doc, link) => {
+    if (!doc.sections?.length) return
+    save(sectionCards(kind, doc, rowStart(), link).patch)
+    setTimeout(fit, 350)
+  }
+  const splitNode = (node) => {
+    const doc = describe(node, refs).doc
+    if (!doc?.sections?.length) return
+    const { patch, ids } = sectionCards(node.kind, doc, { x: node.x, y: node.y }, true)
+    patch[`nodes.${node.id}`] = null
+    for (const e of edges) { // keep existing links: into the first section, out of the last one
+      if (e.to === node.id) patch[`edges.${e.id}.to`] = ids[0]
+      if (e.from === node.id) patch[`edges.${e.id}.from`] = ids[ids.length - 1]
+    }
+    save(patch)
+    setOpenNode(null)
+    setTimeout(fit, 350)
+  }
+  const duplicateNode = (node) => {
+    const { id: _id, ...rest } = node
+    const nid = rid()
+    const spot = freeSpot(nodes, sizes, node.x, node.y + (sizes[node.id]?.h || 140) + 50)
+    save({ [`nodes.${nid}`]: { ...rest, ...spot, by: memberId, createdAt: Date.now() } })
+    setOpenNode(null)
+  }
   const removeNode = (nid) => {
     const patch = { [`nodes.${nid}`]: null }
     for (const e of edges) if (e.from === nid || e.to === nid) patch[`edges.${e.id}`] = null
@@ -298,9 +349,9 @@ export default function SpaceCanvas() {
                 style={{ transform: `translate(${p.x}px, ${p.y}px)`, width: NODE_W }}>
                 <div className="snode-head">
                   <span className="snode-kind"><Icon name={KIND[n.kind]?.icon} size={13} /> {KIND[n.kind]?.label}</span>
-                  {n.role && <span className="role-pill">{n.role}</span>}
+                  {n.role && !(info.title || '').toLowerCase().startsWith(n.role.toLowerCase()) && <span className="role-pill">{n.role}</span>}
                 </div>
-                {info.title && <div className="snode-title">{info.title}</div>}
+                {info.title && <div className={`snode-title ${n.sectionId ? 'is-section' : ''}`}>{info.title}</div>}
                 {info.sub && <div className="snode-sub">{info.sub}</div>}
                 {n.kind === 'tab' && info.doc && !info.missing && <TabPreview tab={info.doc} sectionId={n.sectionId || info.doc.sections?.[0]?.id} maxWidth={30} headings={false} className="snode-tab" />}
                 {n.kind === 'lyrics' && info.doc && !info.missing && <p className="snode-lyrics">{lyricPreview(info.doc, n.sectionId) || '…'}</p>}
@@ -344,10 +395,12 @@ export default function SpaceCanvas() {
         <button className="icon-btn" onClick={fit} aria-label="Fit everything" title="Fit"><Icon name="fit" size={18} /></button>
       </div>
 
-      {adding && <AddPicker refs={refs} onClose={() => setAdding(false)} onAdd={(d) => { addNode(d); setAdding(false) }} />}
+      {adding && <AddPicker refs={refs} onClose={() => setAdding(false)} onAdd={(d) => { addNode(d); setAdding(false) }}
+        onAddAll={(kind, doc, link) => { addAllSections(kind, doc, link); setAdding(false) }} />}
       {nodeForPanel && <NodePanel node={nodeForPanel} info={describe(nodeForPanel, refs)} nodes={nodes} edges={edges} refs={refs}
         onClose={() => setOpenNode(null)} save={save} onRemove={() => removeNode(nodeForPanel.id)}
-        onConnect={(to) => { setOpenNode(null); addEdge(nodeForPanel.id, to) }} onOpenEdge={(eid) => { setOpenNode(null); setOpenEdge(eid) }} />}
+        onConnect={(to) => { setOpenNode(null); addEdge(nodeForPanel.id, to) }} onOpenEdge={(eid) => { setOpenNode(null); setOpenEdge(eid) }}
+        onSplit={() => splitNode(nodeForPanel)} onDuplicate={() => duplicateNode(nodeForPanel)} />}
       {edgeForPanel && byId[edgeForPanel.from] && byId[edgeForPanel.to] && (
         <EdgePanel edge={edgeForPanel} from={byId[edgeForPanel.from]} to={byId[edgeForPanel.to]} refs={refs} save={save} onClose={() => setOpenEdge(null)} />
       )}
@@ -368,7 +421,7 @@ function RoleChips({ value, options, onPick }) {
   return <div className="role-chips">{options.map((r) => <button type="button" key={r} className={`chip ${value === r ? 'on-accent' : ''}`} onClick={() => onPick(value === r ? '' : r)}>{r}</button>)}</div>
 }
 
-function NodePanel({ node, info, nodes, edges, refs, onClose, save, onRemove, onConnect, onOpenEdge }) {
+function NodePanel({ node, info, nodes, edges, refs, onClose, save, onRemove, onConnect, onOpenEdge, onSplit, onDuplicate }) {
   const [role, setRole] = useState(node.role || '')
   const [notes, setNotes] = useState(node.notes || '')
   const [text, setText] = useState(node.text || '')
@@ -401,7 +454,13 @@ function NodePanel({ node, info, nodes, edges, refs, onClose, save, onRemove, on
         {node.kind === 'lyrics' && doc && <LyricsView lyrics={doc} sectionId={sectionId || undefined} className="panel-preview" />}
         {node.kind === 'song' && doc && <p className="muted small">{SONG_STATUS[doc.status]}{doc.notes ? ` · ${doc.notes}` : ''}</p>}
         {node.kind === 'note' && <Field label="Note"><textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} autoFocus={!node.text} placeholder="Write something, or leave it empty" /></Field>}
-        {info.link && <Link className="btn small" to={info.link}><Icon name="pen" size={14} /> Open {node.kind === 'song' ? 'Songs' : 'in editor'}</Link>}
+        <div className="row-actions start wrap">
+          {(node.kind === 'tab' || node.kind === 'lyrics') && !node.sectionId && (doc?.sections || []).length > 1 && (
+            <button type="button" className="btn small primary" onClick={onSplit}>Split into {doc.sections.length} section cards</button>
+          )}
+          <button type="button" className="btn small" onClick={onDuplicate}><Icon name="copy" size={14} /> Duplicate card</button>
+          {info.link && <Link className="btn small ghost" to={info.link}><Icon name="pen" size={14} /> Open {node.kind === 'song' ? 'Songs' : 'in editor'}</Link>}
+        </div>
 
         <Field label="Role">
           <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Chorus, Riff, Idea" />
@@ -462,17 +521,18 @@ function EdgePanel({ edge, from, to, refs, save, onClose }) {
   )
 }
 
-function AddPicker({ refs, onClose, onAdd }) {
-  const [kind, setKind] = useState('tab')
+function AddPicker({ refs, onClose, onAdd, onAddAll }) {
+  const [kind, setKind] = useState('lyrics')
   const [q, setQ] = useState('')
   const [text, setText] = useState('')
+  const [link, setLink] = useState(true)
   const match = (t) => (t || '').toLowerCase().includes(q.toLowerCase())
   const docs = (kind === 'tab' ? refs.tabs : kind === 'lyrics' ? refs.lyrics : refs.songs).filter((d) => match(d.title))
     .sort((a, b) => (a.title || '').localeCompare(b.title || ''))
   return (
     <Modal title="Add to space" onClose={onClose}>
       <div className="form">
-        <Segmented options={[['tab', 'Tabs'], ['lyrics', 'Lyrics'], ['song', 'Songs'], ['note', 'Note']]} value={kind} onChange={setKind} />
+        <Segmented options={[['lyrics', 'Lyrics'], ['tab', 'Tabs'], ['song', 'Songs'], ['note', 'Note']]} value={kind} onChange={setKind} />
         {kind === 'note' ? (
           <>
             <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="An idea, a question, a structure… (or leave it empty and fill it in later)" autoFocus />
@@ -480,24 +540,41 @@ function AddPicker({ refs, onClose, onAdd }) {
           </>
         ) : (
           <>
-            <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" />
+            {docs.length > 4 && <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" />}
             {docs.length === 0 && <p className="muted small">{kind === 'song' ? 'No songs.' : <>Nothing here yet. Write one in <Link to="/write">Write</Link> first.</>}</p>}
+            {kind !== 'song' && docs.length > 0 && (
+              <label className="check small"><input type="checkbox" checked={link} onChange={(e) => setLink(e.target.checked)} /> When adding all sections, link them in order (“leads into”)</label>
+            )}
             <ul className="pick-tree">
-              {docs.map((d) => (
-                <li key={d.id}>
-                  <button type="button" className="pick-main" onClick={() => onAdd({ kind, refId: d.id })}>
-                    <Icon name={KIND[kind].icon} size={16} />
-                    <span className="grow"><b>{d.title || 'Untitled'}</b>
-                      <span className="muted small"> {kind === 'tab' ? `${instrumentLabel(d.instrument)} · whole tab` : kind === 'lyrics' ? 'all lyrics' : [d.key, d.bpm && `${d.bpm} bpm`].filter(Boolean).join(' · ')}</span></span>
-                    <Icon name="plus" size={16} />
-                  </button>
-                  {kind !== 'song' && (d.sections || []).length > 1 && (
-                    <div className="pick-secs">
-                      {d.sections.map((s) => <button key={s.id} type="button" className="chip" onClick={() => onAdd({ kind, refId: d.id, sectionId: s.id })}>+ {s.name}</button>)}
+              {docs.map((d) => {
+                const secs = kind === 'song' ? [] : (d.sections || [])
+                return (
+                  <li key={d.id}>
+                    <div className="pick-head">
+                      <Icon name={KIND[kind].icon} size={16} />
+                      <span className="grow"><b>{d.title || 'Untitled'}</b>
+                        <span className="muted small"> {kind === 'tab' ? instrumentLabel(d.instrument) : kind === 'lyrics' ? `${secs.length} section${secs.length === 1 ? '' : 's'}` : [d.key, d.bpm && `${d.bpm} bpm`].filter(Boolean).join(' · ')}</span></span>
+                      {kind === 'song' && <button type="button" className="btn small" onClick={() => onAdd({ kind, refId: d.id })}><Icon name="plus" size={14} /> Add</button>}
                     </div>
-                  )}
-                </li>
-              ))}
+                    {secs.length > 0 && (
+                      <>
+                        <div className="pick-secs">
+                          {secs.map((s) => (
+                            <button key={s.id} type="button" className="sec-chip" onClick={() => onAdd({ kind, refId: d.id, sectionId: s.id, role: sectionRole(s.name) })}>
+                              <Icon name="plus" size={13} /> {s.name}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="pick-actions">
+                          {secs.length > 1 && <button type="button" className="btn small primary" onClick={() => onAddAll(kind, d, link)}>All {secs.length} sections as cards</button>}
+                          <button type="button" className="btn small ghost" onClick={() => onAdd({ kind, refId: d.id })}>Whole {kind === 'tab' ? 'tab' : 'lyrics'} as one card</button>
+                        </div>
+                      </>
+                    )}
+                    {kind !== 'song' && !secs.length && <div className="pick-actions"><button type="button" className="btn small" onClick={() => onAdd({ kind, refId: d.id })}>Add</button></div>}
+                  </li>
+                )
+              })}
             </ul>
           </>
         )}

@@ -289,3 +289,23 @@ export function fitRows(cols, fromTuning, toTuning) {
 }
 /** Fit copied columns to a tab with n rows (keeps note lengths). */
 export const adaptCols = (span, n) => span.map((c) => (isBar(c) ? c : buildCol(cellsOf(c, n), durOf(c))))
+/**
+ * Remove empty positions (no notes and no note length) between columns from..to.
+ * Every bar keeps at least one column. Returns { cols, removed }.
+ */
+export function removeGaps(cols, from, to) {
+  const out = []
+  let removed = 0
+  const ranges = barRanges(cols)
+  cols.forEach((c, i) => {
+    if (i < from || i > to || isBar(c)) { out.push(c); return }
+    const empty = !durOf(c) && !cellsOf(c, 99).some(Boolean)
+    if (!empty) { out.push(c); return }
+    const r = ranges.find((x) => i >= x.from && i <= x.to)
+    const keepers = cols.slice(r.from, r.to + 1).filter((x) => durOf(x) || cellsOf(x, 99).some(Boolean)).length
+    // keep the first empty column of a bar that would otherwise vanish
+    if (!keepers && i === r.from) { out.push(c); return }
+    removed++
+  })
+  return { cols: out, removed }
+}

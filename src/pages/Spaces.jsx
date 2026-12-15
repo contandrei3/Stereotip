@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCollection } from '../data/hooks'
-import { addItem } from '../data/store'
-import { PageHead, AddButton, Empty, Modal, Field, Loading, ErrorNote, Fab, Avatar } from '../components/ui'
+import { addItem, removeItem } from '../data/store'
+import { PageHead, AddButton, Empty, Modal, Field, Loading, ErrorNote, Fab, Avatar, confirmDelete } from '../components/ui'
 import { memberName } from '../config'
 import { timeAgo } from '../lib/dates'
 import Icon from '../components/Icon'
@@ -29,7 +29,13 @@ export default function Spaces() {
             return (
               <article key={s.id} className="card space-card" role="button" tabIndex={0} onClick={() => navigate(`/spaces/${s.id}`)} onKeyDown={(e) => e.key === 'Enter' && navigate(`/spaces/${s.id}`)}>
                 <MiniGraph nodes={nodes} edges={edges} />
-                <h3>{s.name}</h3>
+                <div className="space-card-head">
+                  <h3>{s.name}</h3>
+                  <button className="icon-btn tiny" aria-label={`Delete space ${s.name}`} title="Delete space"
+                    onClick={(e) => { e.stopPropagation(); if (confirmDelete(`the space "${s.name}" (the tabs and lyrics in it are kept)`)) removeItem('spaces', s.id) }}>
+                    <Icon name="trash" size={15} />
+                  </button>
+                </div>
                 {s.description && <p className="muted small">{s.description}</p>}
                 <p className="muted small line"><Avatar id={s.editedBy || s.by} size={18} /> {memberName(s.editedBy || s.by)} · {timeAgo(s.updatedAt || s.createdAt)} · {nodes.length} cards · {edges.length} links</p>
               </article>

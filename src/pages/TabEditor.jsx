@@ -10,7 +10,7 @@ import {
   INSTRUMENTS, TUNINGS, KEYS, SECTION_NAMES, BAR, isBar, cellsOf, joinCells, emptyCol, newSection,
   renderTab, importAscii, rid, guessInstrument,
   DURS, parseDur, makeDur, durOf, buildCol, measuresOf, fmtBeats, TIME_SIGS,
-  barRanges, barIndexAt, removeSpan, insertBarsAfter, moveBars, fitRows, renderSection,
+  barRanges, barIndexAt, removeSpan, insertBarsAfter, moveBars, fitRows, renderSection, removeGaps,
 } from '../lib/tab'
 
 // Bars copied in any tab can be pasted in any other tab (kept on this device).
@@ -172,6 +172,14 @@ export default function TabEditor() {
     if (dir < 0) selectBars(t, dst, total - selCount, total - 1)
     else selectBars(t, dst, 0, selCount - 1)
     flash(`Moved to “${secs[t].name}”`)
+  }
+  const removeGapsSel = () => {
+    if (!hasSel) return
+    const { cols, removed } = removeGaps(sec.cols, selFrom, selTo)
+    if (!removed) { flash('No empty positions to remove'); return }
+    updateSec(cur.s, (x) => ({ ...x, cols }))
+    selectBars(cur.s, cols, selA, selB)
+    flash(`Removed ${removed} empty position${removed === 1 ? '' : 's'}`)
   }
   const toggleRange = () => {
     if (rangeOn) { setRangeOn(false); setAnchor(null) } else { setRangeOn(true); setAnchor({ s: cur.s, bar: curBarIdx }) }
@@ -426,6 +434,7 @@ export default function TabEditor() {
                 <button type="button" className="kp bp" onMouseDown={(e) => e.preventDefault()} onClick={() => moveSel(1)} disabled={!hasSel} title="Move right (Alt+→)">Move <Icon name="chevR" size={16} /></button>
                 <button type="button" className={`kp bp ${rangeOn ? 'on' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={toggleRange} aria-pressed={rangeOn}
                   title="Select several bars: turn on, then tap the last bar">{rangeOn ? 'Range ✓' : 'Select range'}</button>
+                <button type="button" className="kp bp" onMouseDown={(e) => e.preventDefault()} onClick={removeGapsSel} disabled={!hasSel} title="Remove empty positions in the selected bars (notes and rests stay)">Remove gaps</button>
                 <button type="button" className="kp bp danger" onMouseDown={(e) => e.preventDefault()} onClick={() => deleteBars()} disabled={!hasSel} title="Delete"><Icon name="trash" size={16} /> Delete</button>
                 <p className="bar-hint muted">{rangeOn ? 'Tap the last bar of the range. ' : ''}Paste goes after the selected bar{clip?.title && clip.title !== doc.title ? `; clipboard is from “${clip.title}”` : ''}.</p>
               </div>

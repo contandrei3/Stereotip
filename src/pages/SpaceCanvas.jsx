@@ -331,6 +331,7 @@ export default function SpaceCanvas() {
       <div className="space-toolbar">
         <button className="icon-btn" onClick={() => navigate('/spaces')} aria-label="Back to Spaces"><Icon name="chevL" /></button>
         <button className="space-name" onClick={() => setMenu(true)} title="Rename or delete">{space.name}</button>
+        <button className="icon-btn" onClick={() => setMenu(true)} aria-label="Space options: rename or delete" title="Rename or delete"><Icon name="more" size={18} /></button>
         <button className="btn primary small" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Add</button>
       </div>
       <div className="space-zoom">

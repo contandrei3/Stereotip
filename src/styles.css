@@ -865,3 +865,7 @@ textarea.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size
 .tab-col.in-sel.sel-end { border-radius: 0 8px 8px 0; box-shadow: inset -2px 0 0 var(--accent); }
 .tab-col.in-sel.sel-start.sel-end { border-radius: 8px; box-shadow: inset 0 0 0 2px var(--accent); }
 .tab-bar.in-sel { background-color: rgba(255,255,255,.09); }
+.bar-pad { grid-template-columns: repeat(3, 1fr); }
+.space-card-head { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.space-card-head .icon-btn { color: var(--faint); }
+.space-card-head .icon-btn:hover { color: var(--no); }

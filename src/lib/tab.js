@@ -216,3 +216,76 @@ export function guessInstrument(tuning) {
   if (tuning.length >= 8 || tuning.some((t) => /^(HH|SN|SD|BD|CR|RD)$/i.test(t))) return 'drums'
   return 'guitar'
 }
+
+// ── bars (measures): ranges of non-bar columns between bar lines ──
+export function barRanges(cols) {
+  const out = []
+  let start = null
+  cols.forEach((c, i) => {
+    if (isBar(c)) { if (start !== null) { out.push({ from: start, to: i - 1 }); start = null } }
+    else if (start === null) start = i
+  })
+  if (start !== null) out.push({ from: start, to: cols.length - 1 })
+  return out
+}
+/** Index of the bar containing column c (a bar line counts as the bar before it). */
+export function barIndexAt(ranges, c) {
+  const i = ranges.findIndex((r) => c >= r.from && c <= r.to)
+  if (i >= 0) return i
+  let k = 0
+  ranges.forEach((r, j) => { if (r.to < c) k = j })
+  return k
+}
+/** Remove columns from..to together with one neighbouring bar line. */
+export function removeSpan(cols, from, to) {
+  const out = [...cols]
+  if (isBar(out[to + 1])) out.splice(from, to - from + 2)
+  else if (from > 0 && isBar(out[from - 1])) out.splice(from - 1, to - from + 2)
+  else out.splice(from, to - from + 1)
+  return out
+}
+/** Insert bars after column `at` (separated by a bar line). */
+export function insertBarsAfter(cols, at, span) {
+  if (!barRanges(cols).length) return [...span]
+  const out = [...cols]
+  out.splice(at + 1, 0, BAR, ...span)
+  return out
+}
+/** Swap bars a..b with the neighbouring bar (dir -1 / +1). null if there's no neighbour. */
+export function moveBars(cols, a, b, dir) {
+  const r = barRanges(cols)
+  const span = cols.slice(r[a].from, r[b].to + 1)
+  if (dir < 0) {
+    if (a === 0) return null
+    const p = r[a - 1]
+    return [...cols.slice(0, p.from), ...span, BAR, ...cols.slice(p.from, p.to + 1), ...cols.slice(r[b].to + 1)]
+  }
+  if (b === r.length - 1) return null
+  const nx = r[b + 1]
+  return [...cols.slice(0, r[a].from), ...cols.slice(nx.from, nx.to + 1), BAR, ...span, ...cols.slice(nx.to + 1)]
+}
+/**
+ * How many rows to shift so strings line up by name (e.g. guitar E A D G onto bass E A D G).
+ * Returns k where target row i takes source row i + k. Ties prefer lining up the top rows.
+ */
+export function rowOffset(fromTuning, toTuning) {
+  const norm = (x) => String(x || '').toLowerCase()
+  let best = 0, bestScore = -1
+  for (let k = -(toTuning.length - 1); k <= fromTuning.length - 1; k++) {
+    let score = 0
+    toTuning.forEach((t, i) => { if (norm(fromTuning[i + k]) === norm(t)) score++ })
+    if (score > bestScore || (score === bestScore && Math.abs(k) < Math.abs(best))) { best = k; bestScore = score }
+  }
+  return bestScore > 0 ? best : 0
+}
+/** Fit columns written for `fromTuning` to `toTuning` (keeps note lengths). */
+export function fitRows(cols, fromTuning, toTuning) {
+  const k = rowOffset(fromTuning, toTuning), m = fromTuning.length
+  return cols.map((c) => {
+    if (isBar(c)) return c
+    const src = cellsOf(c, m)
+    return buildCol(toTuning.map((_, i) => src[i + k] || ''), durOf(c))
+  })
+}
+/** Fit copied columns to a tab with n rows (keeps note lengths). */
+export const adaptCols = (span, n) => span.map((c) => (isBar(c) ? c : buildCol(cellsOf(c, n), durOf(c))))

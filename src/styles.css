@@ -850,3 +850,18 @@ textarea.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size
 .tab-cell, .tab-dur { scroll-margin-top: 90px; scroll-margin-bottom: calc(var(--tabbar-h) + 300px); }
 @media (min-width: 900px) { .tab-cell, .tab-dur { scroll-margin-bottom: 280px; } }
 @media (max-width: 899px) { .kp { min-height: 36px; } .keypad { gap: 4px; padding: 5px; } }
+
+/* ── Bar operations ── */
+.kp-top { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.kp-top .kp-status { padding: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.kp.bp { font-family: var(--font); font-size: 13.5px; font-weight: 600; min-height: 42px; gap: 4px; }
+.kp.bp:disabled { opacity: .35; }
+.kp.bp.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.kp.bp.danger { color: var(--no); }
+.bar-hint { grid-column: 1 / -1; font-size: 12px; margin: 0 2px; }
+.tab-col.in-sel { background: rgba(255,255,255,.09); border-radius: 0; }
+.tab-col.in-sel.sel-start { border-radius: 8px 0 0 8px; box-shadow: inset 2px 0 0 var(--accent); }
+.tab-col.in-sel.sel-end { border-radius: 0 8px 8px 0; box-shadow: inset -2px 0 0 var(--accent); }
+.tab-col.in-sel.sel-start.sel-end { border-radius: 8px; box-shadow: inset 0 0 0 2px var(--accent); }
+.tab-bar.in-sel { background-color: rgba(255,255,255,.09); }
